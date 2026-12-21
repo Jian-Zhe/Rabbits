@@ -60,13 +60,13 @@ public class PlayerCubeMovement : MonoBehaviour
     [SerializeField] private AudioSource movementAudioSource;
 
     [SerializeField] private AudioClip walkAudioClip;
-    [Range(0f, 1f)] [SerializeField] private float walkVolume = 0.5f;      // 走路獨立音量
+    [Range(0f, 5f)] [SerializeField] private float walkVolume = 0.5f;      // 走路獨立音量
 
     [SerializeField] private AudioClip runAudioClip;
-    [Range(0f, 1f)] [SerializeField] private float runVolume = 0.8f;       // 跑步獨立音量
+    [Range(0f, 5f)] [SerializeField] private float runVolume = 0.8f;       // 跑步獨立音量
 
     [SerializeField] private AudioClip slowWalkAudioClip;
-    [Range(0f, 1f)] [SerializeField] private float slowWalkVolume = 0.7f;  // 減速區獨立音量
+    [Range(0f, 5f)] [SerializeField] private float slowWalkVolume = 0.7f;  // 減速區獨立音量
 
     [SerializeField] private float runAudioPitch = 1.35f;
 
@@ -75,10 +75,10 @@ public class PlayerCubeMovement : MonoBehaviour
     [SerializeField] private AudioSource sfxAudioSource;
     
     [SerializeField] private AudioClip jumpAudioClip;
-    [Range(0f, 1f)] [SerializeField] private float jumpVolume = 0.8f;  // 跳躍獨立音量
+    [Range(0f, 5f)] [SerializeField] private float jumpVolume = 1.5f;  // 跳躍獨立音量
 
     [SerializeField] private AudioClip dashAudioClip;
-    [Range(0f, 1f)] [SerializeField] private float dashVolume = 1.0f;  // 衝刺獨立音量
+    [Range(0f, 5f)] [SerializeField] private float dashVolume = 1.5f;  // 衝刺獨立音量
 
     private bool isRunning = false;
 
@@ -103,6 +103,16 @@ public class PlayerCubeMovement : MonoBehaviour
         if (cameraTransform == null && Camera.main != null)
         {
             cameraTransform = Camera.main.transform;
+        }
+
+        if (sfxAudioSource != null)
+        {
+            sfxAudioSource.dopplerLevel = 0f;
+            sfxAudioSource.pitch = 1.0f;
+        }
+        if (movementAudioSource != null)
+        {
+            movementAudioSource.dopplerLevel = 0f;
         }
     }
 
@@ -527,6 +537,7 @@ public class PlayerCubeMovement : MonoBehaviour
 
         if (sfxAudioSource != null && jumpAudioClip != null)
         {
+            sfxAudioSource.pitch = 1.0f;
             sfxAudioSource.PlayOneShot(jumpAudioClip, jumpVolume);
         }
     }

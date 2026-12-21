@@ -17,12 +17,12 @@ namespace MiniProject.Player
         [SerializeField] private AudioClip landClip;
 
         [Header("Volumes & Timing")]
-        [Range(0f, 1f)] [SerializeField] private float walkVolume = 0.50f;
-        [Range(0f, 1f)] [SerializeField] private float runVolume = 0.72f;
+        [Range(0f, 5f)] [SerializeField] private float walkVolume = 0.50f;
+        [Range(0f, 5f)] [SerializeField] private float runVolume = 0.72f;
         [SerializeField] private float runPitchFallback = 1.35f;
-        [Range(0f, 1f)] [SerializeField] private float jumpVolume = 0.75f;
+        [Range(0f, 5f)] [SerializeField] private float jumpVolume = 0.75f;
         [SerializeField] private bool playLandingSfx = false;
-        [Range(0f, 1f)] [SerializeField] private float landVolume = 0.35f;
+        [Range(0f, 5f)] [SerializeField] private float landVolume = 0.35f;
         [SerializeField] private float walkDustInterval = 0.38f;
         [SerializeField] private float sprintDustInterval = 0.24f;
 

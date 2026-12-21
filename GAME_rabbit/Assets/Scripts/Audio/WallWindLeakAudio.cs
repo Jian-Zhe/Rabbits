@@ -12,7 +12,7 @@ namespace MiniProject.Audio
     {
         [Header("Wind Leak Clip & 3D Range")]
         [SerializeField] private AudioClip windClip;
-        [Range(0f, 1f)] [SerializeField] private float peakVolume = 0.78f;
+        [Range(0f, 5f)] [SerializeField] private float peakVolume = 0.78f;
         [SerializeField] private float minDistance = 2.2f;
         [SerializeField] private float maxDistance = 14.5f;
 

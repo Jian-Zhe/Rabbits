@@ -80,7 +80,7 @@ namespace MiniProject.Portals
         [SerializeField] private AudioClip voidUnlockClip;
         [Tooltip("跳下深淵時播放的飛越感音效（flame.wav）")]
         [SerializeField] private AudioClip cosmicPlungeClip;
-        [Range(0f, 1f)] [SerializeField] private float voidSfxVolume = 0.88f;
+        [Range(0f, 5f)] [SerializeField] private float voidSfxVolume = 0.88f;
         private AudioSource voidAudioSource;
         private Transform voidAudioAnchor;
         private AudioSource flybyAudioSource;

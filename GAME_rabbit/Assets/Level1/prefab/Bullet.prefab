@@ -136,7 +136,10 @@ MonoBehaviour:
     m_Bits: 64
   warfxBulletHitPrefab: {fileID: 100014, guid: 5332791ebce075d4a9e56f4581e7fb47, type: 3}
   bulletHitSoundClip: {fileID: 8300000, guid: 65861f800648e71459b63cbe2771e62f, type: 3}
-  hitSoundVolume: 0.6
+  hitSoundVolume: 0.1
+  flybySoundClip: {fileID: 8300000, guid: 6919c981710e03844867b1a4e9764f84, type: 3}
+  flybySoundVolume: 0.02
+  flybyTriggerDistance: 3.5
 --- !u!54 &4563086705456805231
 Rigidbody:
   m_ObjectHideFlags: 0

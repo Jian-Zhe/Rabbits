@@ -11,7 +11,7 @@ public class AttackHitbox : MonoBehaviour
     [Header("WarFX 命中特效與音效")]
     [SerializeField] private GameObject warfxHitPrefab;   // 拖入 WarFX 特效 Prefab
     [SerializeField] private AudioClip hitSoundClip;      // 拖入命中音效檔
-    [Range(0f, 1f)]
+    [Range(0f, 5f)]
     [SerializeField] private float hitSoundVolume = 1.0f;
 
     [Header("Debug 視覺化設定")]
@@ -88,14 +88,15 @@ public class AttackHitbox : MonoBehaviour
             hitTargets.Add(other);
             Vector3 knockbackDir = (transform.forward + Vector3.up * 0.2f).normalized * knockbackMagnitude;
             dummy.TakeDamage(damage, knockbackDir);
-            SpawnHitVFXAndSFX(other);
+            bool isBulletSpawner = dummy.GetComponent<BossBulletEmitter>() != null;
+            SpawnHitVFXAndSFX(other, playHitSfx: !isBulletSpawner);
         }
     }
 
     /// <summary>
     /// 在碰撞接觸點生成 WarFX 粒子特效並播放音效
     /// </summary>
-    private void SpawnHitVFXAndSFX(Collider targetCollider)
+    private void SpawnHitVFXAndSFX(Collider targetCollider, bool playHitSfx = true)
     {
         Vector3 hitPoint = targetCollider.ClosestPoint(transform.position);
 
@@ -104,11 +105,26 @@ public class AttackHitbox : MonoBehaviour
             Instantiate(warfxHitPrefab, hitPoint, Quaternion.identity);
         }
 
-        if (hitSoundClip != null)
+        if (playHitSfx && hitSoundClip != null)
         {
-            // 若距離攝影機較遠導致 3D 聲音太小，可將 hitPoint 改為 Camera.main.transform.position
-            Vector3 audioPos = Camera.main != null ? Camera.main.transform.position : hitPoint;
-            AudioSource.PlayClipAtPoint(hitSoundClip, audioPos, hitSoundVolume);
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                AudioSource camAudio = cam.GetComponent<AudioSource>();
+                if (camAudio == null)
+                {
+                    camAudio = cam.gameObject.AddComponent<AudioSource>();
+                    camAudio.playOnAwake = false;
+                    camAudio.spatialBlend = 0f;
+                    camAudio.dopplerLevel = 0f;
+                }
+                camAudio.pitch = 1.0f;
+                camAudio.PlayOneShot(hitSoundClip, hitSoundVolume);
+            }
+            else
+            {
+                AudioSource.PlayClipAtPoint(hitSoundClip, hitPoint, hitSoundVolume);
+            }
         }
     }
 

@@ -163,7 +163,7 @@ namespace MiniProject.Portals
         [Tooltip("足跡閉合時從原 BGM 漸進轉換並播放一次的靈感音樂（inspiration.wav）")]
         [SerializeField] private AudioClip inspirationBgmClip;
         [SerializeField] private float inspirationCrossfadeSeconds = 3.0f;
-        [Range(0f, 1f)] [SerializeField] private float inspirationBgmVolume = 0.48f;
+        [Range(0f, 5f)] [SerializeField] private float inspirationBgmVolume = 0.48f;
         private ParticleSystem loopGlowSparkleParticles;
 
         public void ConfigureInspirationBgm(AudioClip clip, float crossfadeSeconds = 3.0f, float targetVolume = 0.48f)
