@@ -3034,6 +3034,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &68125515
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3272,6 +3274,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &70696394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5553,7 +5557,7 @@ AudioSource:
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
-  DopplerLevel: 1
+  DopplerLevel: 0
   MinDistance: 1
   MaxDistance: 22
   Pan2D: 0
@@ -6149,7 +6153,7 @@ Transform:
   m_GameObject: {fileID: 117302042}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 69.27, z: 79.19}
+  m_LocalPosition: {x: 0, y: 61.14, z: 79.19}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8127,6 +8131,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &192353448
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12153,6 +12159,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &336412425
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12513,6 +12521,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &350966796
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16305,6 +16315,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &421228143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20854,6 +20866,8 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  deathSoundClip: {fileID: 0}
+  deathSoundVolume: 1
 --- !u!65 &652200131
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -21078,6 +21092,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!1 &661094859
 GameObject:
   m_ObjectHideFlags: 0
@@ -22804,6 +22820,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &707790546
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27630,6 +27648,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &926898270
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30077,6 +30097,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &1033601114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31468,7 +31490,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a28c25c64a4bd142b638de983647a81, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BarrierWall
-  jumpForceBonus: 20
+  jumpForceBonus: 0
   breakEffectPrefab: {fileID: 0}
 --- !u!65 &1098824051
 BoxCollider:
@@ -31787,6 +31809,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &1123097058
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41266,6 +41290,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &1459130623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47442,14 +47468,14 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 0.3
+  m_Volume: 1
   m_Pitch: 1
   Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
-  DopplerLevel: 1
+  DopplerLevel: 0
   MinDistance: 1
   MaxDistance: 22
   Pan2D: 0
@@ -47743,6 +47769,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &1667958984
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51153,10 +51181,10 @@ MonoBehaviour:
   runAudioPitch: 1
   jumpParticle: {fileID: 24046297}
   sfxAudioSource: {fileID: 1648655909}
-  jumpAudioClip: {fileID: 8300000, guid: 20a4722d2a1e80548a3ef05773050af9, type: 3}
-  jumpVolume: 0.3
+  jumpAudioClip: {fileID: 8300000, guid: c32c386a9d16d664591f27e02282c6d1, type: 3}
+  jumpVolume: 1.5
   dashAudioClip: {fileID: 8300000, guid: 5a39c9094c16eca4f800af34bc3bc3a7, type: 3}
-  dashVolume: 0.6
+  dashVolume: 1.5
 --- !u!114 &1824884996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -53519,6 +53547,64 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &1900000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1900000003}
+  - component: {fileID: 1900000002}
+  m_Layer: 0
+  m_Name: Level_BGM_Player
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1900000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f093491da3412e44b8aabb197bdee689, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Audio.LevelBgmPlayer
+  bgmClip: {fileID: 8300000, guid: c590643b9d55648429ecb22c5d5495fb, type: 3}
+  volume: 0.4
+  playOnStart: 1
+  loopGapSeconds: 0
+  fadeDuration: 1.2
+  enableMusicReverb: 1
+  reverbPreset: 27
+  reverbRoom: -950
+  reverbRoomHF: -620
+  reverbDecayTime: 1.55
+  reverbReflectionsLevel: -680
+  reverbLevel: -240
+  reverbDiffusion: 92
+  reverbDensity: 95
+--- !u!4 &1900000003
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1902664441
 GameObject:
   m_ObjectHideFlags: 0
@@ -53557,6 +53643,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &1902664443
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54275,6 +54363,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
+  deathSoundVolume: 1
 --- !u!114 &1921599595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56806,6 +56896,8 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls: []
+  deathSoundClip: {fileID: 0}
+  deathSoundVolume: 1
 --- !u!54 &2104869522
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -57473,6 +57565,7 @@ PrefabInstance:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 1900000003}
   - {fileID: 330585546}
   - {fileID: 410087041}
   - {fileID: 832575519}

@@ -54,7 +54,8 @@ namespace MiniProject.EditorTools
             OptimizeAudioClip(FlamePath, AudioClipLoadType.DecompressOnLoad, forceToMono: true);
 
             ConfigureSfxFolderMono("Assets/Resources/SFX", AudioClipLoadType.DecompressOnLoad);
-            ConfigureSfxFolderMono("Assets/Level1/Audio", AudioClipLoadType.CompressedInMemory);
+            ConfigureSfxFolderMono("Assets/Level1/Audio", AudioClipLoadType.DecompressOnLoad);
+            OptimizeAudioClip("Assets/Level1/Audio/maou_game_dangeon16.mp3", AudioClipLoadType.Streaming, forceToMono: false);
 
             AudioClip clip21 = AssetDatabase.LoadAssetAtPath<AudioClip>(Bgm21Path);
             AudioClip clip22 = AssetDatabase.LoadAssetAtPath<AudioClip>(Bgm22Path);
@@ -259,6 +260,7 @@ namespace MiniProject.EditorTools
                 if (src.minDistance < 0.8f) src.minDistance = 1.0f;
                 if (src.maxDistance < 12f || src.maxDistance > 100f) src.maxDistance = 22f;
                 src.spread = 22f;
+                src.dopplerLevel = 0f;
                 src.bypassReverbZones = false;
                 src.reverbZoneMix = 1.0f;
                 EditorUtility.SetDirty(src);
@@ -294,7 +296,7 @@ namespace MiniProject.EditorTools
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[i]);
                 string fileName = Path.GetFileName(path);
-                if (fileName.Contains("決定ボタン")) continue; // UI click stays as-is
+                if (fileName.Contains("決定ボタン") || fileName.Contains("maou_game_dangeon16")) continue; // UI click & BGM stay as-is
                 OptimizeAudioClip(path, loadType, forceToMono: true);
             }
         }
@@ -315,6 +317,11 @@ namespace MiniProject.EditorTools
             if (settings.loadType != loadType)
             {
                 settings.loadType = loadType;
+                changed = true;
+            }
+            if (loadType == AudioClipLoadType.DecompressOnLoad && !settings.preloadAudioData)
+            {
+                settings.preloadAudioData = true;
                 changed = true;
             }
             if (settings.compressionFormat != AudioCompressionFormat.Vorbis)

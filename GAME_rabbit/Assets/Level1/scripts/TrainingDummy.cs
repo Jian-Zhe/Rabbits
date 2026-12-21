@@ -10,6 +10,10 @@ public class TrainingDummy : MonoBehaviour
 
     [Header("死亡觸發事件 (選填)")]
     public UnityEvent onDeath; // ★ 新增：在 Inspector 指定死後要呼叫的函式
+
+    [Header("死亡音效設定")]
+    [SerializeField] private AudioClip deathSoundClip;
+    [Range(0f, 1f)] [SerializeField] private float deathSoundVolume = 1.0f;
     private float currentHealth;
     private bool isDead = false; // ★ 新增：避免連續攻擊重複觸發 Die()
     private MeshRenderer meshRenderer;
@@ -70,7 +74,32 @@ public class TrainingDummy : MonoBehaviour
         Debug.Log($"<color=red>[擊破] {gameObject.name} 已被摧毀！</color>");
 
         onDeath?.Invoke(); // ★ 觸發死亡事件
+        PlayDeathSound();
 
         Destroy(gameObject, 0.05f);
+    }
+
+    private void PlayDeathSound()
+    {
+        if (deathSoundClip == null) return;
+
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            AudioSource camAudio = cam.GetComponent<AudioSource>();
+            if (camAudio == null)
+            {
+                camAudio = cam.gameObject.AddComponent<AudioSource>();
+                camAudio.playOnAwake = false;
+                camAudio.spatialBlend = 0f;
+                camAudio.dopplerLevel = 0f;
+            }
+            camAudio.pitch = 1.0f;
+            camAudio.PlayOneShot(deathSoundClip, deathSoundVolume);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(deathSoundClip, transform.position, deathSoundVolume);
+        }
     }
 }

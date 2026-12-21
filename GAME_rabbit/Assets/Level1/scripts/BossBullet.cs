@@ -18,8 +18,16 @@ public class BossBullet : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float hitSoundVolume = 1.0f;
 
+    [Header("子彈擦身飛過音效")]
+    [SerializeField] private AudioClip flybySoundClip;        // 拖入子彈靠近玩家時的飛過音效
+    [Range(0f, 1f)]
+    [SerializeField] private float flybySoundVolume = 0.7f;
+    [SerializeField] private float flybyTriggerDistance = 3.5f;
+
     private Vector3 moveDirection = Vector3.forward;
     private bool hasHit = false;
+    private bool hasPlayedFlyby = false;
+    private Transform playerTransform;
 
     void Awake()
     {
@@ -40,6 +48,12 @@ public class BossBullet : MonoBehaviour
     {
         // 超過生存時間自動自我銷毀
         Destroy(gameObject, lifeTime);
+
+        PlayerHealth player = FindFirstObjectByType<PlayerHealth>();
+        if (player != null)
+        {
+            playerTransform = player.transform;
+        }
     }
 
     /// <summary>
@@ -64,6 +78,16 @@ public class BossBullet : MonoBehaviour
     {
         // 依照設定方向不受重力勻速直線前進
         transform.position += moveDirection * (speed * Time.deltaTime);
+
+        if (!hasHit && !hasPlayedFlyby && flybySoundClip != null && playerTransform != null)
+        {
+            float sqrDist = (transform.position - playerTransform.position).sqrMagnitude;
+            if (sqrDist <= flybyTriggerDistance * flybyTriggerDistance)
+            {
+                hasPlayedFlyby = true;
+                PlayOneShot2D(flybySoundClip, flybySoundVolume, transform.position);
+            }
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -135,9 +159,30 @@ public class BossBullet : MonoBehaviour
 
         if (bulletHitSoundClip != null)
         {
-            // 對齊主攝影機播放，確保第三人稱視角拉遠時音效依然清楚響亮
-            Vector3 audioPos = Camera.main != null ? Camera.main.transform.position : position;
-            AudioSource.PlayClipAtPoint(bulletHitSoundClip, audioPos, hitSoundVolume);
+            PlayOneShot2D(bulletHitSoundClip, hitSoundVolume, position);
+        }
+    }
+
+    private static void PlayOneShot2D(AudioClip clip, float volume, Vector3 fallbackPos)
+    {
+        // 使用主攝影機上的常駐 2D AudioSource 即時播放，避免 PlayClipAtPoint 動態建置物件造成延遲
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            AudioSource camAudio = cam.GetComponent<AudioSource>();
+            if (camAudio == null)
+            {
+                camAudio = cam.gameObject.AddComponent<AudioSource>();
+                camAudio.playOnAwake = false;
+                camAudio.spatialBlend = 0f;
+                camAudio.dopplerLevel = 0f;
+            }
+            camAudio.pitch = 1.0f;
+            camAudio.PlayOneShot(clip, volume);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(clip, fallbackPos, volume);
         }
     }
 }
