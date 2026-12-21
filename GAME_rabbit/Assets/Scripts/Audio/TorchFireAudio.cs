@@ -11,7 +11,7 @@ namespace MiniProject.Audio
     {
         [Header("3D Torch Fire Audio")]
         [SerializeField] private AudioClip fireClip;
-        [Range(0f, 1f)] [SerializeField] private float volume = 0.65f;
+        [Range(0f, 5f)] [SerializeField] private float volume = 0.65f;
         [SerializeField] private float minDistance = 1.0f;
         [SerializeField] private float maxDistance = 7.5f;
 

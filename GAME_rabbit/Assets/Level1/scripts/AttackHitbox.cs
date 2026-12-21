@@ -11,7 +11,7 @@ public class AttackHitbox : MonoBehaviour
     [Header("WarFX 命中特效與音效")]
     [SerializeField] private GameObject warfxHitPrefab;   // 拖入 WarFX 特效 Prefab
     [SerializeField] private AudioClip hitSoundClip;      // 拖入命中音效檔
-    [Range(0f, 1f)]
+    [Range(0f, 5f)]
     [SerializeField] private float hitSoundVolume = 1.0f;
 
     [Header("Debug 視覺化設定")]

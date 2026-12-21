@@ -13,7 +13,7 @@ public class TrainingDummy : MonoBehaviour
 
     [Header("死亡音效設定")]
     [SerializeField] private AudioClip deathSoundClip;
-    [Range(0f, 1f)] [SerializeField] private float deathSoundVolume = 1.0f;
+    [Range(0f, 5f)] [SerializeField] private float deathSoundVolume = 1.0f;
     private float currentHealth;
     private bool isDead = false; // ★ 新增：避免連續攻擊重複觸發 Die()
     private MeshRenderer meshRenderer;

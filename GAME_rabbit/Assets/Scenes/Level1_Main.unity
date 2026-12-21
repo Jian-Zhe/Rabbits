@@ -2875,6 +2875,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_East_1
@@ -2957,6 +2961,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_West_8
@@ -3035,7 +3043,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &68125515
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3227,6 +3235,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (15)
@@ -3275,7 +3287,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &70696394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3797,6 +3809,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -5496,6 +5512,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (20)
@@ -6210,6 +6230,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -7102,6 +7126,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -8132,7 +8160,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &192353448
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8452,6 +8480,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (33)
@@ -8516,6 +8548,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -8689,6 +8725,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -9082,6 +9122,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -9609,6 +9653,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -10161,6 +10209,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -11925,6 +11977,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_East_2
@@ -12160,7 +12216,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &336412425
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12522,7 +12578,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &350966796
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16316,7 +16372,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &421228143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16982,6 +17038,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (1)
@@ -17099,6 +17159,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -17635,6 +17699,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (7)
@@ -17871,6 +17939,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (30)
@@ -17937,7 +18009,7 @@ MonoBehaviour:
   knockbackMagnitude: 8
   warfxHitPrefab: {fileID: 100008, guid: 1dbc518224e49f34095aab42fe05751a, type: 3}
   hitSoundClip: {fileID: 8300000, guid: 94aba48f62943d94e90e2e5359a9c7e8, type: 3}
-  hitSoundVolume: 1
+  hitSoundVolume: 0.1
   showGizmos: 1
   showInGameVisual: 0
   hitboxColor: {r: 1, g: 0, b: 0, a: 0.4}
@@ -18188,6 +18260,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -18954,6 +19030,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_East_5
@@ -19331,6 +19411,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -19883,6 +19967,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -21093,7 +21181,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!1 &661094859
 GameObject:
   m_ObjectHideFlags: 0
@@ -22688,6 +22776,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (13)
@@ -22821,7 +22913,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &707790546
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23934,6 +24026,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_North_2
@@ -24015,6 +24111,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -25250,6 +25350,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -26757,6 +26861,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_East_7
@@ -27062,6 +27170,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -27649,7 +27761,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &926898270
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28244,6 +28356,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_West_6
@@ -28604,6 +28720,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -29207,6 +29327,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_South_1
@@ -29579,6 +29703,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -30098,7 +30226,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &1033601114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30760,6 +30888,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_South_4
@@ -31132,6 +31264,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -31810,7 +31946,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &1123097058
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32205,6 +32341,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_West_5
@@ -32465,6 +32605,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -33216,6 +33360,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (26)
@@ -33916,6 +34064,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -35418,6 +35570,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (17)
@@ -36478,6 +36634,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -37815,6 +37975,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -39805,6 +39969,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_East_6
@@ -40605,6 +40773,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (6)
@@ -41291,7 +41463,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &1459130623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42643,6 +42815,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (11)
@@ -43414,6 +43590,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -44552,6 +44732,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -47414,6 +47598,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (9)
@@ -47770,7 +47958,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &1667958984
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -48608,6 +48796,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (23)
@@ -48777,6 +48969,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_North_4
@@ -48859,6 +49055,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (14)
@@ -48915,6 +49115,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -49153,6 +49357,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -50416,6 +50624,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_South_2
@@ -51033,6 +51245,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (4)
@@ -51181,10 +51397,10 @@ MonoBehaviour:
   runAudioPitch: 1
   jumpParticle: {fileID: 24046297}
   sfxAudioSource: {fileID: 1648655909}
-  jumpAudioClip: {fileID: 8300000, guid: c32c386a9d16d664591f27e02282c6d1, type: 3}
-  jumpVolume: 1.5
+  jumpAudioClip: {fileID: 0}
+  jumpVolume: 1
   dashAudioClip: {fileID: 8300000, guid: 5a39c9094c16eca4f800af34bc3bc3a7, type: 3}
-  dashVolume: 1.5
+  dashVolume: 0.2
 --- !u!114 &1824884996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51278,6 +51494,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -51896,6 +52116,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -52656,6 +52880,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (25)
@@ -53180,6 +53408,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_A (24)
@@ -53577,7 +53809,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Audio.LevelBgmPlayer
   bgmClip: {fileID: 8300000, guid: c590643b9d55648429ecb22c5d5495fb, type: 3}
-  volume: 0.4
+  volume: 0.05
   playOnStart: 1
   loopGapSeconds: 0
   fadeDuration: 1.2
@@ -53644,7 +53876,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &1902664443
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54364,7 +54596,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   deathSoundClip: {fileID: 8300000, guid: 923d39f3018f83749a698f48302dc4f9, type: 3}
-  deathSoundVolume: 1
+  deathSoundVolume: 0.3
 --- !u!114 &1921599595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -55249,6 +55481,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
@@ -56407,6 +56643,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name
       value: Torch_East_4
@@ -56840,6 +57080,10 @@ PrefabInstance:
     - target: {fileID: 5064380556474850952, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5107614372709997335, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
+      propertyPath: volume
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 5549450570322166834, guid: 518ec5ea1d51a714bba0fd380e57253b, type: 3}
       propertyPath: m_Name

@@ -15,7 +15,7 @@ namespace MiniProject.Audio
     {
         [Header("BGM Clip & Volume")]
         [SerializeField] private AudioClip bgmClip;
-        [Range(0f, 1f)] [SerializeField] private float volume = 0.42f;
+        [Range(0f, 5f)] [SerializeField] private float volume = 0.42f;
         [SerializeField] private bool playOnStart = true;
 
         [Header("Loop Gap Settings (set > 0 to leave silence between loops)")]

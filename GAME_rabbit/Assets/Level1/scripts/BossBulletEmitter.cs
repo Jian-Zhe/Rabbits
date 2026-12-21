@@ -54,7 +54,7 @@ public class BossBulletEmitter : MonoBehaviour
     [Header("彈幕發射特效與音效")]
     [SerializeField] private GameObject muzzleFlashPrefab; // 拖入 WarFX 的槍口火光或能量爆發 Prefab
     [SerializeField] private AudioClip shootSoundClip;     // 拖入彈幕發射音效
-    [Range(0f, 1f)]
+    [Range(0f, 5f)]
     [SerializeField] private float shootVolume = 0.7f;
 
     [Header("外觀與動畫設定")]

@@ -15,12 +15,12 @@ public class BossBullet : MonoBehaviour
     [Header("WarFX 受擊特效與音效")]
     [SerializeField] private GameObject warfxBulletHitPrefab; // 拖入 WarFX 爆炸特效 Prefab
     [SerializeField] private AudioClip bulletHitSoundClip;    // 拖入玩家中彈爆炸音效
-    [Range(0f, 1f)]
+    [Range(0f, 5f)]
     [SerializeField] private float hitSoundVolume = 1.0f;
 
     [Header("子彈擦身飛過音效")]
     [SerializeField] private AudioClip flybySoundClip;        // 拖入子彈靠近玩家時的飛過音效
-    [Range(0f, 1f)]
+    [Range(0f, 5f)]
     [SerializeField] private float flybySoundVolume = 0.7f;
     [SerializeField] private float flybyTriggerDistance = 3.5f;
 
