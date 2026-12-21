@@ -1,0 +1,72 @@
+# =========================================================
+# Unified Blender Workspace + Unity Project .gitignore
+# =========================================================
+
+# Old reference copies of teammate's standalone repo (already merged into mini-project3)
+/Rabbit-Game/
+/Rabbit-Game-main/
+
+# Blender auto-backup & temp files
+*.blend1
+*.blend2
+*.blend@
+*.tmp
+
+# Unity generated / cache / build folders (at any depth, e.g. mini-project3/)
+**/.utmp/
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Mm]emoryCaptures/
+**/[Rr]ecordings/
+**/ExportedObj/
+**/.vs/
+**/.vscode/
+**/.gradle/
+**/.consulo/
+
+# Visual Studio / IDE / C# project files
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+*.DotSettings.user
+*.log
+
+# Unity crash / runtime artifacts
+sysinfo.txt
+mono_crash.*
+crashlytics-build.properties
+InitTestScene*.unity*
+**/[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+**/[Aa]ssets/[Ss]ceneDependencyCache*
+**/[Aa]ssets/Plugins/Editor/JetBrains*
+
+# Packaged builds & large packages
+*.apk
+*.aab
+*.unitypackage
+*.unitypackage.meta
+*.app
+
+# OS clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
