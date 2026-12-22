@@ -44,6 +44,11 @@ namespace MiniProject.Player
         public Vector3 VerticalVelocity => verticalVelocity;
         public float CurrentYaw => yaw;
         public float CurrentPitch => pitch;
+        /// <summary>
+        /// Allows interactive stations (e.g. Armillary Sphere ring manipulation) to gently dampen
+        /// or pause camera look rotation for surgical precision without breaking player movement.
+        /// </summary>
+        public float ExternalMouseSensitivityMultiplier { get; set; } = 1f;
 
         /// <summary>
         /// 若場景中由 GameFlowManager 統一接管 ESC 暫停選單，將此設為 false 避免衝突。
@@ -175,8 +180,9 @@ namespace MiniProject.Player
             mouseDelta = new Vector2(Input.GetAxisRaw("Mouse X") * 10f, Input.GetAxisRaw("Mouse Y") * 10f);
 #endif
 
-            float mouseX = mouseDelta.x * mouseSensitivity;
-            float mouseY = mouseDelta.y * mouseSensitivity;
+            float sensMult = Mathf.Clamp(ExternalMouseSensitivityMultiplier, 0f, 2f);
+            float mouseX = mouseDelta.x * mouseSensitivity * sensMult;
+            float mouseY = mouseDelta.y * mouseSensitivity * sensMult;
 
             yaw += mouseX;
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -363,7 +369,11 @@ namespace MiniProject.Player
             }
             if (rabbitVisualController != null)
             {
-                rabbitVisualController.NotifyLocomotion(horizontalMove.magnitude, isSprinting, groundedForFx, justJumped, verticalVelocity.y);
+                float normDenom = Mathf.Max(0.1f, walkSpeed);
+                Vector2 localMove = new Vector2(
+                    Vector3.Dot(horizontalMove, transform.right) / normDenom,
+                    Vector3.Dot(horizontalMove, transform.forward) / normDenom);
+                rabbitVisualController.NotifyLocomotion(horizontalMove.magnitude, localMove, isSprinting, groundedForFx, justJumped, verticalVelocity.y);
             }
         }
 

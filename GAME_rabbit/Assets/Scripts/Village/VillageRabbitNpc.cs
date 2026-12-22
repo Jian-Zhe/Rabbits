@@ -31,6 +31,12 @@ namespace MiniProject.Village
         private bool headingToB = true;
         private float pauseTimer = 0f;
         private float localTime = 0f;
+        private Transform dialogueListener;
+
+        public void SetDialogueFocus(Transform listener)
+        {
+            dialogueListener = listener;
+        }
 
         private void Awake()
         {
@@ -44,6 +50,21 @@ namespace MiniProject.Village
         {
             localTime += Time.deltaTime;
             float t = localTime + phaseOffset;
+
+            if (dialogueListener != null)
+            {
+                SetAnimSpeed(0f);
+                Vector3 toListener = dialogueListener.position - transform.position;
+                toListener.y = 0f;
+                if (toListener.sqrMagnitude > 0.005f)
+                {
+                    Quaternion lookRot = Quaternion.LookRotation(toListener.normalized, Vector3.up);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, lookRot, Time.unscaledDeltaTime * 7f);
+                }
+                float talkBreath = Mathf.Sin(t * 3.2f) * 0.016f;
+                transform.localScale = new Vector3(baseScale.x, baseScale.y * (1f + talkBreath), baseScale.z);
+                return;
+            }
 
             switch (behavior)
             {

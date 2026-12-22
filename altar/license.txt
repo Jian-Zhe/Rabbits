@@ -1,0 +1,11 @@
+Model Information:
+* title:	Necron Altar
+* source:	https://sketchfab.com/3d-models/necron-altar-94731e9c8e894b80b71d86e7543e8ad7
+* author:	sTarBlakout (https://sketchfab.com/sTarBlakout)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Necron Altar" (https://sketchfab.com/3d-models/necron-altar-94731e9c8e894b80b71d86e7543e8ad7) by sTarBlakout (https://sketchfab.com/sTarBlakout) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

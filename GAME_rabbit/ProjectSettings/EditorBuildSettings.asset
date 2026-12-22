@@ -6,23 +6,26 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/SampleScene.unity
+    guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
     path: Assets/Scenes/Level1_Main.unity
     guid: 9d52cfd7f307401b9983bfefab687b82
   - enabled: 1
     path: Assets/Scenes/BossArena.unity
     guid: 9d514e66ac7925b4dbeaa8a57f427454
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Scenes/AltarSanctuary.unity
+    guid: 619499eac91ee874ebd8d7c31ff87f67
+  - enabled: 1
+    path: Assets/Scenes/RabbitKingdom_Night.unity
+    guid: 8af1f699f98b74e45afeb885f871a1ab
   - enabled: 1
     path: Assets/Scenes/InfiniteStairsScene.unity
     guid: c1a7e29b4d834f019a2e6c5b8d40f201
   - enabled: 1
     path: Assets/Scenes/Ending_OldKing_Cutscene.unity
     guid: b6c9308792314f34db374b67f4f0fbdd
-  - enabled: 1
-    path: Assets/Scenes/RabbitKingdom_Night.unity
-    guid: 8af1f699f98b74e45afeb885f871a1ab
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

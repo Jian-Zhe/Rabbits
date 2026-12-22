@@ -5,6 +5,7 @@ using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
+using MiniProject.Altar;
 using MiniProject.GameFlow;
 using MiniProject.Player;
 using MiniProject.Portals;
@@ -22,7 +23,7 @@ namespace MiniProject.UI
     /// </summary>
     public class GameMinimapController : MonoBehaviour
     {
-        private enum MarkerKind { Portal, Boss, Npc }
+        private enum MarkerKind { Portal, Boss, Npc, Hint, Carrot }
 
         private struct TrackedMarker
         {
@@ -50,6 +51,7 @@ namespace MiniProject.UI
         private float orthoSize = 20f;
         private float cameraHeightOffset = 34f;
         private float nextMarkerRefreshTime = 0f;
+        private int lastSeenCarrotVersion = -1;
 
         private readonly List<TrackedMarker> markers = new List<TrackedMarker>();
         private Sprite circleSprite;
@@ -57,8 +59,32 @@ namespace MiniProject.UI
         private Sprite arrowSprite;
         private Sprite diamondSprite;
 
+        private static bool s_sceneHookRegistered = false;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            s_sceneHookRegistered = false;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void BootstrapMinimapOnPlayableScenes()
+        {
+            if (!s_sceneHookRegistered)
+            {
+                s_sceneHookRegistered = true;
+                SceneManager.sceneLoaded += HandleSceneLoaded;
+            }
+
+            TrySpawnForActiveScene();
+        }
+
+        private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            TrySpawnForActiveScene();
+        }
+
+        private static void TrySpawnForActiveScene()
         {
             Scene active = SceneManager.GetActiveScene();
             string sname = active.name;
@@ -126,6 +152,10 @@ namespace MiniProject.UI
                 case "RabbitKingdom_Night":
                     orthoSize = 24f;
                     cameraHeightOffset = 38f;
+                    break;
+                case "AltarSanctuary":
+                    orthoSize = 14f;
+                    cameraHeightOffset = 22f;
                     break;
                 default:
                     orthoSize = 20f;
@@ -292,20 +322,6 @@ namespace MiniProject.UI
             nTxt.rectTransform.anchorMax = Vector2.one;
             nTxt.rectTransform.offsetMin = Vector2.zero;
             nTxt.rectTransform.offsetMax = Vector2.zero;
-
-            // Subtle toggle key hint below circle
-            GameObject hintObj = new GameObject("Minimap_Hint", typeof(RectTransform));
-            hintObj.transform.SetParent(root.transform, false);
-            Text hintTxt = hintObj.AddComponent<Text>();
-            hintTxt.font = font;
-            hintTxt.text = "[M] 隱藏地圖";
-            hintTxt.fontSize = 16;
-            hintTxt.alignment = TextAnchor.MiddleCenter;
-            hintTxt.color = new Color(0.82f, 0.86f, 0.94f, 0.80f);
-            RectTransform hRt = hintTxt.rectTransform;
-            hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 0f);
-            hRt.anchoredPosition = new Vector2(0f, -20f);
-            hRt.sizeDelta = new Vector2(150f, 26f);
         }
 
         private static bool WasToggleKeyPressed()
@@ -336,9 +352,10 @@ namespace MiniProject.UI
 
             if (!shouldShow) return;
 
-            if (Time.time >= nextMarkerRefreshTime)
+            if (Time.time >= nextMarkerRefreshTime || lastSeenCarrotVersion != CarrotMarkerSystem.MarkersVersion)
             {
                 nextMarkerRefreshTime = Time.time + 1.0f;
+                lastSeenCarrotVersion = CarrotMarkerSystem.MarkersVersion;
                 RefreshSceneMarkers();
             }
         }
@@ -365,6 +382,8 @@ namespace MiniProject.UI
         {
             if (Time.timeScale <= 0f) return true;
             if (UnifiedLevelUiManager.IsOverlayOpen) return true;
+            if (AltarSanctuaryController.IsUiOpen) return true;
+            if (VillageDialogueManager.IsDialogueOpen) return true;
 
             if (cachedFlow == null)
                 cachedFlow = FindAnyObjectByType<GameFlowManager>();
@@ -383,30 +402,48 @@ namespace MiniProject.UI
             HashSet<Transform> seen = new HashSet<Transform>();
             List<(Transform t, MarkerKind k)> desired = new List<(Transform, MarkerKind)>();
 
-            foreach (var p in FindObjectsByType<GamePortal>(FindObjectsSortMode.None))
+            foreach (var p in FindObjectsByType<GamePortal>(FindObjectsInactive.Exclude))
             {
                 if (p != null && p.gameObject.activeInHierarchy && seen.Add(p.transform))
                     desired.Add((p.transform, MarkerKind.Portal));
             }
-            foreach (var pp in FindObjectsByType<PerspectivePortalTestLogic>(FindObjectsSortMode.None))
+            foreach (var pp in FindObjectsByType<PerspectivePortalTestLogic>(FindObjectsInactive.Exclude))
             {
                 if (pp != null && pp.gameObject.activeInHierarchy && seen.Add(pp.transform))
                     desired.Add((pp.transform, MarkerKind.Portal));
             }
-            foreach (var vf in FindObjectsByType<PenroseVoidFinale>(FindObjectsSortMode.None))
+            foreach (var vf in FindObjectsByType<PenroseVoidFinale>(FindObjectsInactive.Exclude))
             {
-                if (vf != null && vf.gameObject.activeInHierarchy && seen.Add(vf.transform))
+                // 排除 Level 2-1 僅供邊界墜亡用的外部觸發空物件（避免小地圖出現多餘幽靈藍點）
+                if (vf != null && !vf.IsExternalTriggerOnly && vf.gameObject.activeInHierarchy && seen.Add(vf.transform))
                     desired.Add((vf.transform, MarkerKind.Portal));
             }
-            foreach (var bw in FindObjectsByType<BossWeakpoint>(FindObjectsSortMode.None))
+            foreach (var bw in FindObjectsByType<BossWeakpoint>(FindObjectsInactive.Exclude))
             {
                 if (bw != null && bw.gameObject.activeInHierarchy && seen.Add(bw.transform))
                     desired.Add((bw.transform, MarkerKind.Boss));
             }
-            foreach (var npc in FindObjectsByType<VillageRabbitNpc>(FindObjectsSortMode.None))
+            foreach (var npc in FindObjectsByType<VillageRabbitNpc>(FindObjectsInactive.Exclude))
             {
                 if (npc != null && npc.gameObject.activeInHierarchy && seen.Add(npc.transform))
                     desired.Add((npc.transform, MarkerKind.Npc));
+            }
+
+            // 投影提示神殿（TheImpossible_Hint、TheImpossible_Triangle 等）以獨立紫羅蘭色標示
+            AddNamedHintMarker("TheImpossible_Hint", seen, desired);
+            AddNamedHintMarker("TheImpossible_Triangle", seen, desired);
+
+            // 玩家主動放置的胡蘿蔔標記（鮮明橘色，即時顯示於小地圖上協助辨認走過的路徑）
+            CarrotMarkerSystem carrotSys = CarrotMarkerSystem.ActiveInstance;
+            if (carrotSys != null)
+            {
+                var carrotTrs = carrotSys.ActivePrimaryTransforms;
+                for (int i = 0; i < carrotTrs.Count; i++)
+                {
+                    Transform ct = carrotTrs[i];
+                    if (ct != null && ct.gameObject.activeInHierarchy && seen.Add(ct))
+                        desired.Add((ct, MarkerKind.Carrot));
+                }
             }
 
             // Rebuild blip pool only when count changes or any tracked target was destroyed
@@ -446,11 +483,26 @@ namespace MiniProject.UI
                     img.color = new Color(0.24f, 0.92f, 1.0f, 0.98f);
                     rt.sizeDelta = new Vector2(16f, 16f);
                 }
+                else if (item.k == MarkerKind.Hint)
+                {
+                    img.sprite = diamondSprite;
+                    img.color = new Color(0.84f, 0.45f, 1.0f, 0.98f); // 鮮明紫羅蘭色：投影提示
+                    rt.sizeDelta = new Vector2(14f, 14f);
+                }
                 else if (item.k == MarkerKind.Boss)
                 {
                     img.sprite = circleSprite;
                     img.color = new Color(1.0f, 0.24f, 0.28f, 0.95f);
                     rt.sizeDelta = new Vector2(14f, 14f);
+                }
+                else if (item.k == MarkerKind.Carrot)
+                {
+                    img.sprite = circleSprite;
+                    bool glowLoop = CarrotMarkerSystem.ActiveInstance != null && CarrotMarkerSystem.ActiveInstance.IsLoopClosed;
+                    img.color = glowLoop
+                        ? new Color(1.0f, 0.90f, 0.32f, 1.0f)
+                        : new Color(1.0f, 0.50f, 0.10f, 0.98f); // 鮮明胡蘿蔔橘
+                    rt.sizeDelta = new Vector2(10f, 10f);
                 }
                 else
                 {
@@ -466,6 +518,15 @@ namespace MiniProject.UI
                     uiRect = rt,
                     uiImage = img
                 });
+            }
+        }
+
+        private static void AddNamedHintMarker(string objName, HashSet<Transform> seen, List<(Transform t, MarkerKind k)> desired)
+        {
+            GameObject go = GameObject.Find(objName);
+            if (go != null && go.activeInHierarchy && seen.Add(go.transform))
+            {
+                desired.Add((go.transform, MarkerKind.Hint));
             }
         }
 
@@ -487,14 +548,21 @@ namespace MiniProject.UI
                 Vector2 mapPos = new Vector2(delta.x * scale, delta.z * scale);
                 float dist = mapPos.magnitude;
 
-                // Show NPCs only within radar radius; clamp Portals & Bosses to rim edge so player always sees direction!
-                if (m.kind == MarkerKind.Npc && dist > MapInnerRadius)
+                // Show NPCs and Carrots only within radar radius; clamp Portals & Bosses to rim edge so player always sees direction!
+                if ((m.kind == MarkerKind.Npc || m.kind == MarkerKind.Carrot) && dist > MapInnerRadius)
                 {
                     m.uiRect.gameObject.SetActive(false);
                     continue;
                 }
 
                 m.uiRect.gameObject.SetActive(true);
+                if (m.kind == MarkerKind.Carrot && m.uiImage != null)
+                {
+                    bool glowLoop = CarrotMarkerSystem.ActiveInstance != null && CarrotMarkerSystem.ActiveInstance.IsLoopClosed;
+                    m.uiImage.color = glowLoop
+                        ? new Color(1.0f, 0.90f, 0.32f, 1.0f)
+                        : new Color(1.0f, 0.50f, 0.10f, 0.98f);
+                }
                 if (dist > MapInnerRadius - 6f)
                 {
                     mapPos = mapPos.normalized * (MapInnerRadius - 6f);

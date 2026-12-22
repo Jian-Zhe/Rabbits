@@ -145,6 +145,7 @@ namespace MiniProject.Portals
         public bool IsVoidUnlocked => isVoidUnlocked;
         public bool IsFinaleRunning => isFinaleRunning;
         public bool IsFinaleCompleted => isFinaleCompleted;
+        public bool IsExternalTriggerOnly => externalTriggerOnly;
         public Vector3 VoidCenter => resolvedVoidCenter;
 
         private void Awake()

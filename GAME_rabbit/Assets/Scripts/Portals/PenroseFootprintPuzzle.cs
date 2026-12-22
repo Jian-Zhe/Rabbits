@@ -48,6 +48,34 @@ namespace MiniProject.Portals
         [Tooltip("未手動指定 stairSurfaceRoots 時，自動辨識無限樓梯根物件名稱的關鍵字")]
         [SerializeField] private string stairRootNameKeyword = "Penrose";
 
+        [Header("1.5. 主動放置胡蘿蔔模式（取代自動足跡）")]
+        [Tooltip("啟用後關閉自動足跡，改由玩家主動放置胡蘿蔔（CarrotMarkerSystem）圍成內圈閉合並發輪廓光互動")]
+        [SerializeField] private bool useActiveCarrotMode = true;
+
+        private CarrotMarkerSystem carrotSystem;
+        private readonly List<GameObject> activeCarrotLoopObjects = new List<GameObject>();
+
+        public float LoopVerticalHeight => loopVerticalHeight;
+
+        public void BindCarrotSystem(CarrotMarkerSystem system)
+        {
+            carrotSystem = system;
+        }
+
+        public void NotifyCarrotLoopClosed(List<GameObject> loopVisualObjects, List<Vector3> sparkleWorldPositions)
+        {
+            if (isLoopClosed) return;
+            isLoopClosed = true;
+            glowProgress = 0f;
+            activeCarrotLoopObjects.Clear();
+            if (loopVisualObjects != null)
+                activeCarrotLoopObjects.AddRange(loopVisualObjects);
+
+            Debug.Log("<color=yellow>★ [PenroseFootprintPuzzle] 胡蘿蔔內圈已閉合！發射輪廓光，對準發光胡蘿蔔即可互動。</color>");
+            PlayLoopClosedAudioAndParticles(sparkleWorldPositions);
+            OnLoopClosed?.Invoke();
+        }
+
         [Header("2. 足跡生成與保留長度")]
         [Tooltip("相鄰兩步足跡之間的步距（公尺）")]
         [SerializeField] private float stepDistance = 0.52f;
@@ -293,14 +321,14 @@ namespace MiniProject.Portals
                 return;
             }
 
-            // 2. 檢查是否離開樓梯一段時間並自動清除足跡（若已完成凝視則保留發光足跡作為視覺指引）
-            if (!hasCompletedGaze)
+            // 2. 檢查是否離開樓梯一段時間並自動清除足跡（主動胡蘿蔔模式不自動清除）
+            if (!useActiveCarrotMode && !hasCompletedGaze)
             {
                 UpdateOffStairsClearTimer();
             }
 
-            // 3. 尚未閉合前：持續在無限樓梯上留下足跡並檢查四邊閉合
-            if (!isLoopClosed)
+            // 3. 尚未閉合前：自動足跡模式才自動留下足跡；主動胡蘿蔔模式由 CarrotMarkerSystem 處理
+            if (!useActiveCarrotMode && !isLoopClosed)
             {
                 TrackPlayerFootsteps();
             }
@@ -808,7 +836,7 @@ namespace MiniProject.Portals
             OnLoopClosed?.Invoke();
         }
 
-        private void PlayLoopClosedAudioAndParticles()
+        private void PlayLoopClosedAudioAndParticles(List<Vector3> customSparklePositions = null)
         {
             // 漸進轉換 BGM 至 inspiration.wav（播放一次）
             if (inspirationBgmClip != null)
@@ -824,7 +852,7 @@ namespace MiniProject.Portals
                 }
             }
 
-            // 沿著閉合足跡發射金色星芒粒子系統 (ParticleSystem)
+            // 沿著閉合足跡／胡蘿蔔發射金色星芒粒子系統 (ParticleSystem)
             if (loopGlowSparkleParticles == null)
             {
                 GameObject psObj = new GameObject("FootprintLoop_GlowSparkles");
@@ -837,7 +865,7 @@ namespace MiniProject.Portals
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 2.2f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.85f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.14f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.065f);
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.88f, 0.38f, 0.95f), new Color(1f, 0.96f, 0.75f, 0.85f));
                 main.gravityModifier = -0.18f;
                 var em = loopGlowSparkleParticles.emission;
@@ -857,10 +885,21 @@ namespace MiniProject.Portals
             if (loopGlowSparkleParticles != null)
             {
                 var emitParams = new ParticleSystem.EmitParams();
-                for (int i = 0; i < footprints.Count; i++)
+                if (customSparklePositions != null && customSparklePositions.Count > 0)
                 {
-                    emitParams.position = footprints[i].position + Vector3.up * 0.08f;
-                    loopGlowSparkleParticles.Emit(emitParams, 4);
+                    for (int i = 0; i < customSparklePositions.Count; i++)
+                    {
+                        emitParams.position = customSparklePositions[i] + Vector3.up * 0.14f;
+                        loopGlowSparkleParticles.Emit(emitParams, 6);
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < footprints.Count; i++)
+                    {
+                        emitParams.position = footprints[i].position + Vector3.up * 0.08f;
+                        loopGlowSparkleParticles.Emit(emitParams, 4);
+                    }
                 }
             }
         }
@@ -925,10 +964,43 @@ namespace MiniProject.Portals
 
         private bool CheckGlowingFootprintNearCenter()
         {
-            if (playerCamera == null || footprints.Count == 0) return false;
+            if (playerCamera == null) return false;
+            bool hasCarrots = useActiveCarrotMode && activeCarrotLoopObjects.Count > 0;
+            if (!hasCarrots && footprints.Count == 0) return false;
 
-            Vector2 screenCenter = new Vector2(0.5f, 0.5f);
-            float radiusSq = centerScreenRadius * centerScreenRadius;
+            // 支援第三人稱視角互動：第三人稱相機位於兔子身後上方，足跡／胡蘿蔔常落在畫面中下方且距離較遠，
+            // 因此放寬判定半徑、略微下移判定中心並延伸距離，同時允許站在發光標記旁直接互動！
+            PlayerRabbitVisualController vis = playerController != null
+                ? playerController.GetComponent<PlayerRabbitVisualController>()
+                : null;
+            bool isThirdPerson = vis != null && vis.IsThirdPerson;
+
+            Vector2 screenTarget = isThirdPerson ? new Vector2(0.5f, 0.43f) : new Vector2(0.5f, 0.5f);
+            float effectiveRadius = isThirdPerson ? Mathf.Max(centerScreenRadius * 1.9f, 0.34f) : centerScreenRadius;
+            float radiusSq = effectiveRadius * effectiveRadius;
+            float effectiveMaxDist = isThirdPerson ? (maxInteractDistance + 6.5f) : maxInteractDistance;
+            Vector3 playerPos = playerController != null ? playerController.transform.position : playerCamera.transform.position;
+
+            if (hasCarrots)
+            {
+                for (int i = 0; i < activeCarrotLoopObjects.Count; i++)
+                {
+                    GameObject obj = activeCarrotLoopObjects[i];
+                    if (obj == null || !obj.activeInHierarchy) continue;
+
+                    Vector3 worldPos = obj.transform.position + Vector3.up * 0.14f;
+                    if (IsWorldPointNearScreenCenter(worldPos, screenTarget, radiusSq, effectiveMaxDist))
+                        return true;
+
+                    if (isThirdPerson && (worldPos - playerPos).sqrMagnitude <= 2.6f * 2.6f)
+                    {
+                        Vector3 vp = playerCamera.WorldToViewportPoint(worldPos);
+                        if (vp.z > 0.1f && vp.x >= 0.08f && vp.x <= 0.92f && vp.y >= 0.05f && vp.y <= 0.92f)
+                            return true;
+                    }
+                }
+                return false;
+            }
 
             for (int i = 0; i < footprints.Count; i++)
             {
@@ -936,10 +1008,22 @@ namespace MiniProject.Portals
                 for (int k = 0; k < fp.layerObjs.Count; k++)
                 {
                     GameObject obj = fp.layerObjs[k];
-                    if (obj != null && obj.activeInHierarchy &&
-                        IsWorldPointNearScreenCenter(obj.transform.position, screenCenter, radiusSq))
+                    if (obj == null || !obj.activeInHierarchy) continue;
+
+                    Vector3 worldPos = obj.transform.position;
+                    if (IsWorldPointNearScreenCenter(worldPos, screenTarget, radiusSq, effectiveMaxDist))
                     {
                         return true;
+                    }
+
+                    // 第三人稱近距離備援：只要玩家就在發光足跡 2.4m 內且該足跡位於鏡頭畫面內即可互動
+                    if (isThirdPerson && (worldPos - playerPos).sqrMagnitude <= 2.4f * 2.4f)
+                    {
+                        Vector3 vp = playerCamera.WorldToViewportPoint(worldPos);
+                        if (vp.z > 0.1f && vp.x >= 0.08f && vp.x <= 0.92f && vp.y >= 0.05f && vp.y <= 0.92f)
+                        {
+                            return true;
+                        }
                     }
                 }
             }
@@ -947,10 +1031,10 @@ namespace MiniProject.Portals
             return false;
         }
 
-        private bool IsWorldPointNearScreenCenter(Vector3 worldPos, Vector2 screenCenter, float radiusSq)
+        private bool IsWorldPointNearScreenCenter(Vector3 worldPos, Vector2 screenCenter, float radiusSq, float maxDist)
         {
             Vector3 vp = playerCamera.WorldToViewportPoint(worldPos);
-            if (vp.z <= 0.15f || vp.z > maxInteractDistance) return false;
+            if (vp.z <= 0.15f || vp.z > maxDist) return false;
 
             float dx = vp.x - screenCenter.x;
             float dy = vp.y - screenCenter.y;
@@ -1039,6 +1123,8 @@ namespace MiniProject.Portals
         public void ResetFootprints()
         {
             ClearFootprintsOnly();
+            activeCarrotLoopObjects.Clear();
+            if (carrotSystem != null) carrotSystem.ResetAllCarrots();
             offStairsTimer = 0f;
             CloseStoryWindow();
 
@@ -1050,9 +1136,11 @@ namespace MiniProject.Portals
         {
             if (Cursor.lockState != CursorLockMode.Locked) return false;
 #if ENABLE_INPUT_SYSTEM
-            return Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+            bool lmb = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+            bool eKey = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+            return lmb || eKey;
 #else
-            return Input.GetMouseButtonDown(0);
+            return Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.E);
 #endif
         }
 

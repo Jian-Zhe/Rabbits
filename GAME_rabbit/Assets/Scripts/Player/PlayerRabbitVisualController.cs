@@ -30,17 +30,25 @@ namespace MiniProject.Player
         [Header("Procedural Polish")]
         [SerializeField] private float maxAirPitchTilt = 10f;
         [SerializeField] private float maxTurnBank = 7f;
+        [SerializeField] private float maxStrafeBank = 5.5f;
+        [SerializeField] private float animBlendDampTime = 0.11f;
 
         private PlayerController playerController;
         private Renderer[] visualRenderers;
         private bool isThirdPerson;
         private float currentBlend; // 0 = First-Person, 1 = Third-Person
         private float smoothedSpeed;
+        private float smoothedMoveX;
+        private float smoothedMoveY;
         private float lastYaw;
+        private float lastWorldY;
         private float currentBank;
         private float currentPitchTilt;
 
         private static readonly int HashSpeed = Animator.StringToHash("Speed");
+        private static readonly int HashMoveX = Animator.StringToHash("MoveX");
+        private static readonly int HashMoveY = Animator.StringToHash("MoveY");
+        private static readonly int HashVerticalVelocity = Animator.StringToHash("VerticalVelocity");
         private static readonly int HashIsGrounded = Animator.StringToHash("IsGrounded");
         private static readonly int HashIsSprinting = Animator.StringToHash("IsSprinting");
         private static readonly int HashJump = Animator.StringToHash("Jump");
@@ -80,9 +88,14 @@ namespace MiniProject.Player
             if (rabbitVisualRoot != null)
                 visualRenderers = rabbitVisualRoot.GetComponentsInChildren<Renderer>(true);
 
+            // Ensure continuous tail-length morphing works automatically on every Hero Rabbit scene
+            if (GetComponent<HeroRabbitTailMorphController>() == null)
+                gameObject.AddComponent<HeroRabbitTailMorphController>();
+
             isThirdPerson = startInThirdPerson;
             currentBlend = isThirdPerson ? 1f : 0f;
             lastYaw = transform.eulerAngles.y;
+            lastWorldY = transform.position.y;
 
             ApplyBodyVisibility(isThirdPerson);
 
@@ -95,9 +108,17 @@ namespace MiniProject.Player
             if (Time.timeScale <= 0f) return;
             if (playerController != null && playerController.InputLocked)
             {
-                NotifyLocomotion(0f, false, true, false, 0f);
+                // Preserve airborne Fall animation even when InputLocked (e.g. Penrose Void Finale / wall-escape freefall in 3rd person!)
+                float dt = Mathf.Max(0.0001f, Time.deltaTime);
+                float estVy = (transform.position.y - lastWorldY) / dt;
+                lastWorldY = transform.position.y;
+                float vy = Mathf.Min(playerController.VerticalVelocity.y, estVy);
+                bool ccGrounded = playerController.CharacterController != null && playerController.CharacterController.enabled && playerController.CharacterController.isGrounded;
+                bool isFallingLocked = !ccGrounded && vy < -1.2f;
+                NotifyLocomotion(0f, Vector2.zero, false, !isFallingLocked, false, isFallingLocked ? vy : 0f);
                 return;
             }
+            lastWorldY = transform.position.y;
 
             bool togglePressed = false;
 #if ENABLE_INPUT_SYSTEM
@@ -140,12 +161,30 @@ namespace MiniProject.Player
 
         public void NotifyLocomotion(float horizontalSpeed, bool isSprinting, bool isGrounded, bool justJumped, float verticalVelocity)
         {
+            float fwdNorm = horizontalSpeed > 0.05f ? Mathf.Clamp(horizontalSpeed / 6f, 0f, 1.6f) : 0f;
+            NotifyLocomotion(horizontalSpeed, new Vector2(0f, fwdNorm), isSprinting, isGrounded, justJumped, verticalVelocity);
+        }
+
+        public void NotifyLocomotion(float horizontalSpeed, Vector2 localMoveDir, bool isSprinting, bool isGrounded, bool justJumped, float verticalVelocity)
+        {
             float dt = Time.deltaTime;
-            smoothedSpeed = Mathf.Lerp(smoothedSpeed, horizontalSpeed, dt * 14f);
+            float smoothRate = 1f - Mathf.Exp(-dt * 12f);
+            smoothedSpeed = Mathf.Lerp(smoothedSpeed, horizontalSpeed, smoothRate);
+
+            float targetX = Mathf.Clamp(localMoveDir.x, -1.6f, 1.6f);
+            float targetY = Mathf.Clamp(localMoveDir.y, -1.2f, 1.6f);
+            if (Mathf.Abs(targetX) < 0.03f) targetX = 0f;
+            if (Mathf.Abs(targetY) < 0.03f) targetY = 0f;
+
+            smoothedMoveX = Mathf.Lerp(smoothedMoveX, targetX, smoothRate);
+            smoothedMoveY = Mathf.Lerp(smoothedMoveY, targetY, smoothRate);
 
             if (rabbitAnimator != null && rabbitAnimator.runtimeAnimatorController != null)
             {
-                rabbitAnimator.SetFloat(HashSpeed, smoothedSpeed);
+                rabbitAnimator.SetFloat(HashSpeed, smoothedSpeed, animBlendDampTime, dt);
+                rabbitAnimator.SetFloat(HashMoveX, targetX, animBlendDampTime, dt);
+                rabbitAnimator.SetFloat(HashMoveY, targetY, animBlendDampTime, dt);
+                rabbitAnimator.SetFloat(HashVerticalVelocity, verticalVelocity, 0.06f, dt);
                 rabbitAnimator.SetBool(HashIsGrounded, isGrounded);
                 rabbitAnimator.SetBool(HashIsSprinting, isSprinting && smoothedSpeed > 0.3f);
 
@@ -156,18 +195,21 @@ namespace MiniProject.Player
                 }
             }
 
-            // Subtle responsive lean/tilt on the rabbit body during turns and jumps
+            // Subtle responsive lean/tilt on the rabbit body during turns, strafing, and jumps
             if (rabbitVisualRoot != null && dt > 0.0001f)
             {
                 float curYaw = transform.eulerAngles.y;
                 float yawDelta = Mathf.DeltaAngle(lastYaw, curYaw);
                 lastYaw = curYaw;
 
-                float targetBank = Mathf.Clamp(-yawDelta * 0.65f, -maxTurnBank, maxTurnBank) * Mathf.Clamp01(smoothedSpeed / 3f);
+                float turnBank = Mathf.Clamp(-yawDelta * 0.65f, -maxTurnBank, maxTurnBank) * Mathf.Clamp01(smoothedSpeed / 3f);
+                float strafeBank = Mathf.Clamp(-smoothedMoveX * maxStrafeBank, -maxStrafeBank, maxStrafeBank);
+                float targetBank = Mathf.Clamp(turnBank + strafeBank, -(maxTurnBank + 2f), maxTurnBank + 2f);
                 float targetPitch = isGrounded ? 0f : Mathf.Clamp(-verticalVelocity * 1.4f, -maxAirPitchTilt, maxAirPitchTilt);
 
-                currentBank = Mathf.Lerp(currentBank, targetBank, dt * 10f);
-                currentPitchTilt = Mathf.Lerp(currentPitchTilt, targetPitch, dt * 10f);
+                float rotSmooth = 1f - Mathf.Exp(-dt * 10f);
+                currentBank = Mathf.Lerp(currentBank, targetBank, rotSmooth);
+                currentPitchTilt = Mathf.Lerp(currentPitchTilt, targetPitch, rotSmooth);
                 rabbitVisualRoot.localRotation = Quaternion.Euler(currentPitchTilt, 0f, currentBank);
             }
         }

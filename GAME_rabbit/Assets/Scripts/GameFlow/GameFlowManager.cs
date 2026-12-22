@@ -8,6 +8,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 #endif
+using MiniProject.Audio;
 using MiniProject.Player;
 using MiniProject.Portals;
 using MiniProject.UI;
@@ -111,7 +112,9 @@ namespace MiniProject.GameFlow
         private GameObject hudPanel;
         private GameObject storyPanel;
         private GameObject clearScreenPanel;
-        private GameObject act3SelectPanel;
+        private GameObject kingModeRow;
+        private GameObject kingNotReadyPanel;
+        private RectTransform kingNotReadyCardRT;
 
         // 存檔 / 載入 / 死亡畫面 UI 元件
         private Button mainMenuLoadBtn;
@@ -580,6 +583,8 @@ namespace MiniProject.GameFlow
             Time.timeScale = 1f;
             ClearPersistentScreenFade();
             ScreenShatterEffect.ClearActiveOverlay();
+            LevelBgmPlayer bgm = FindAnyObjectByType<LevelBgmPlayer>();
+            if (bgm != null && !bgm.IsPlayingAny) bgm.StartBgm();
             currentState = GameState.MainMenu;
 
             if (portalPuzzle != null) portalPuzzle.ResetPuzzleState();
@@ -598,6 +603,10 @@ namespace MiniProject.GameFlow
             SetGameplayControlActive(false, showCursor: true);
             HideAllPanels();
             RefreshMenuSaveLoadButtons();
+            if (kingModeRow != null)
+            {
+                kingModeRow.SetActive(GameProgressState.KingModeUnlocked);
+            }
             if (mainMenuPanel != null)
             {
                 mainMenuPanel.SetActive(true);
@@ -607,7 +616,33 @@ namespace MiniProject.GameFlow
 
         public void OnStartGameButtonClicked()
         {
+            if (GameProgressState.TailSetToShort)
+            {
+                CleanupBeforeSceneReload();
+                SceneManager.LoadScene("RabbitKingdom_Night");
+                return;
+            }
             BeginNewGameFlow(showAct2IntroBeforeLevel1);
+        }
+
+        private void ShowKingNotReadyPopup()
+        {
+            if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
+            if (kingNotReadyPanel != null)
+            {
+                kingNotReadyPanel.SetActive(true);
+                RebuildCardLayout(kingNotReadyCardRT);
+            }
+        }
+
+        private void CloseKingNotReadyPopup()
+        {
+            if (kingNotReadyPanel != null) kingNotReadyPanel.SetActive(false);
+            if (mainMenuPanel != null)
+            {
+                mainMenuPanel.SetActive(true);
+                RebuildCardLayout(mainMenuPanel.transform.Find("Menu_Card"));
+            }
         }
 
         private void BeginNewGameFlow(bool playIntro)
@@ -762,11 +797,14 @@ namespace MiniProject.GameFlow
         {
             Time.timeScale = 1f;
             ScreenShatterEffect.ClearActiveOverlay();
+            LevelBgmPlayer bgm = FindAnyObjectByType<LevelBgmPlayer>();
+            if (bgm != null && !bgm.IsPlayingAny) bgm.StartBgm();
             if (pausePanel != null) pausePanel.SetActive(false);
             if (controlsPanel != null) controlsPanel.SetActive(false);
 
             if (resolvedRole == SceneRole.Level1BrokenPortal)
             {
+                CarrotMarkerSystem.ActiveInstance?.ResetAllCarrots();
                 if (voidFinale != null) voidFinale.ResetVoidState();
                 if (portalPuzzle != null)
                 {
@@ -977,31 +1015,13 @@ namespace MiniProject.GameFlow
             clearFadeCoroutine = StartCoroutine(FadeCanvasGroupRoutine(clearScreenGroup, 0f, 1f, 1.4f));
         }
 
-        private void ShowAct3RoleSelection()
+        private void EnterAltarAfterLevel2()
         {
-            currentState = GameState.Act3RoleSelect;
-            SetGameplayControlActive(false, showCursor: true);
-            HideAllPanels();
-            if (act3SelectPanel != null)
-            {
-                act3SelectPanel.SetActive(true);
-                Transform card = act3SelectPanel.transform.Find("Act3_Card");
-                if (card != null)
-                {
-                    Canvas.ForceUpdateCanvases();
-                    LayoutRebuilder.ForceRebuildLayoutImmediate(card as RectTransform);
-                }
-            }
-        }
-
-        private void OnSelectAct3Citizen()
-        {
-            OpenStorySequence(StoryContentData.Act3CitizenEndingPages, canSkip: false, onComplete: null, isEndingSequence: true);
-        }
-
-        private void OnSelectAct3King()
-        {
-            OpenStorySequence(StoryContentData.Act3KingEndingPages, canSkip: false, onComplete: null, isEndingSequence: true);
+            CleanupBeforeSceneReload();
+            GameProgressState.Level2Cleared = true;
+            GameProgressState.NextAltarVisitStage = AltarVisitStage.Act2_WorldRules;
+            GameProgressState.HasExplicitAltarVisitStage = true;
+            SceneManager.LoadScene("AltarSanctuary");
         }
 
         #endregion
@@ -1058,6 +1078,13 @@ namespace MiniProject.GameFlow
             if (ScreenShatterEffect.IsPlaying) return;
             if (currentState != GameState.PlayingLevel1 && currentState != GameState.PlayingLevel2) return;
 
+            // 先記錄起跳當下的真實垂直速度，再鎖定玩家輸入，讓墜落演出自然延續起跳拋物線
+            float launchVy = playerController != null ? playerController.VerticalVelocity.y : 0f;
+
+            // 跳出場景後立即讓原本場景的 BGM 平滑淡出，把聽覺焦點完全留給墜落風聲與世界碎裂音效
+            LevelBgmPlayer levelBgm = FindAnyObjectByType<LevelBgmPlayer>();
+            if (levelBgm != null) levelBgm.FadeOutAndStop(1.8f);
+
             currentState = GameState.VoidFinalePlaying;
             HideAllPanels();
             if (playerController != null)
@@ -1108,7 +1135,8 @@ namespace MiniProject.GameFlow
                     };
 
                     OpenStorySequence(breakLoopPages, canSkip: false, onComplete: null, isEndingSequence: true);
-                });
+                },
+                initialVerticalVelocity: launchVy);
         }
 
         /// <summary>
@@ -1350,6 +1378,26 @@ namespace MiniProject.GameFlow
             Debug.Log($"<color=lime>★ [GodKey] F5 已瞬移至可跳出場景的高處平台 Decoy_SubBranch_1_03 (9) ({spawnPos:F2})，正對東側漏風裂縫！</color>");
         }
 
+        public void GodAlignLevel1PortalForInstantTransition()
+        {
+            if (resolvedRole != SceneRole.Level1BrokenPortal) return;
+            if (currentState == GameState.MainMenu || currentState == GameState.StoryCutscene || currentState == GameState.Paused)
+            {
+                Time.timeScale = 1f;
+                StartLevel1Gameplay();
+            }
+            if (portalPuzzle != null) portalPuzzle.PuzzleEnabled = true;
+            GodTeleportToSolutionPlatform(alignView: true, movePosition: true);
+        }
+
+        public void GodShowLevel2ClearScreenDirectly()
+        {
+            if (resolvedRole != SceneRole.Level2InfiniteStairs) return;
+            Time.timeScale = 1f;
+            CleanupBeforeSceneReload();
+            ShowClearScreen();
+        }
+
         private void GodAdvanceVoidFinale()
         {
             if (voidFinale == null) return;
@@ -1369,6 +1417,12 @@ namespace MiniProject.GameFlow
         private void HandleEscapeKey()
         {
             if (!WasEscapePressed()) return;
+
+            if (kingNotReadyPanel != null && kingNotReadyPanel.activeSelf)
+            {
+                CloseKingNotReadyPopup();
+                return;
+            }
 
             if (saveLoadPanel != null && saveLoadPanel.activeSelf)
             {
@@ -1515,7 +1569,7 @@ namespace MiniProject.GameFlow
             if (hudPanel != null) hudPanel.SetActive(false);
             if (storyPanel != null) storyPanel.SetActive(false);
             if (clearScreenPanel != null) clearScreenPanel.SetActive(false);
-            if (act3SelectPanel != null) act3SelectPanel.SetActive(false);
+            if (kingNotReadyPanel != null) kingNotReadyPanel.SetActive(false);
         }
 
         #region 存檔與載入流程（支援 3 欄位跨場景存讀）
@@ -1862,7 +1916,7 @@ namespace MiniProject.GameFlow
             BuildDeathScreenUI(canvasObj.transform);
             BuildStoryCutsceneUI(canvasObj.transform);
             BuildClearScreenUI(canvasObj.transform);
-            BuildAct3RoleSelectUI(canvasObj.transform);
+            BuildKingNotReadyUI(canvasObj.transform);
         }
 
         private void BuildMinimalHudUI(Transform root)
@@ -1904,6 +1958,12 @@ namespace MiniProject.GameFlow
             CreateLayoutButton("StartBtn", startRow.transform, "開 始 遊 戲", 330f, 58f,
                 new Color(0.82f, 0.66f, 0.28f, 0.95f), new Color(0.95f, 0.80f, 0.38f, 1f), new Color(0.08f, 0.08f, 0.10f, 1f),
                 OnStartGameButtonClicked);
+
+            kingModeRow = CreateHorizontalRow("KingModeRow", card.transform, 56f, 0f, TextAnchor.MiddleCenter);
+            CreateLayoutButton("PlayAsKingBtn", kingModeRow.transform, "以 國 王 角 色 遊 玩", 330f, 54f,
+                new Color(0.46f, 0.34f, 0.14f, 0.96f), new Color(0.68f, 0.50f, 0.20f, 1f), new Color(1.0f, 0.92f, 0.65f, 1f),
+                ShowKingNotReadyPopup);
+            kingModeRow.SetActive(GameProgressState.KingModeUnlocked);
 
             GameObject loadRow = CreateHorizontalRow("LoadRow", card.transform, 54f, 0f, TextAnchor.MiddleCenter);
             GameObject loadBtnObj = CreateLayoutButton("MainMenuLoadBtn", loadRow.transform, "載 入 存 檔", 330f, 52f,
@@ -2213,18 +2273,14 @@ namespace MiniProject.GameFlow
                 AdvanceStoryPage);
             storyNextBtnText = nextBtnObj.GetComponentInChildren<Text>();
 
-            // 第三幕結尾（The End）專屬按鈕列
+            // 結局（The End）專屬按鈕列
             storyEndButtonsContainer = CreateHorizontalRow("EndButtonsRow", card.transform, 54f, 24f, TextAnchor.MiddleCenter);
 
-            CreateLayoutButton("RechooseRoleBtn", storyEndButtonsContainer.transform, "重新選擇身分", 220f, 50f,
+            CreateLayoutButton("ReplayBtn", storyEndButtonsContainer.transform, "重新開始遊戲", 240f, 50f,
                 new Color(0.82f, 0.66f, 0.28f, 0.95f), new Color(0.95f, 0.80f, 0.40f, 1f), new Color(0.08f, 0.08f, 0.10f, 1f),
-                ShowAct3RoleSelection);
-
-            CreateLayoutButton("ReplayBtn", storyEndButtonsContainer.transform, "重新開始遊戲", 220f, 50f,
-                new Color(0.18f, 0.24f, 0.34f, 0.95f), new Color(0.28f, 0.37f, 0.52f, 1f), Color.white,
                 RestartEntireGame);
 
-            CreateLayoutButton("EndMenuBtn", storyEndButtonsContainer.transform, "返回主選單", 220f, 50f,
+            CreateLayoutButton("EndMenuBtn", storyEndButtonsContainer.transform, "返回主選單", 240f, 50f,
                 new Color(0.15f, 0.16f, 0.22f, 0.95f), new Color(0.26f, 0.28f, 0.38f, 1f), Color.white,
                 ReturnToMainMenuWithReload);
 
@@ -2261,9 +2317,9 @@ namespace MiniProject.GameFlow
             CreateLayoutSpacer(container.transform, 14f);
 
             GameObject mainBtnRow = CreateHorizontalRow("ClearMainBtnRow", container.transform, 62f, 0f, TextAnchor.MiddleCenter);
-            CreateLayoutButton("EnterAct3Btn", mainBtnRow.transform, "進入第三幕 →", 340f, 58f,
+            CreateLayoutButton("EnterAltarBtn", mainBtnRow.transform, "前 往 創 世 祭 壇 →", 360f, 58f,
                 new Color(0.86f, 0.70f, 0.28f, 1f), new Color(0.98f, 0.84f, 0.42f, 1f), new Color(0.08f, 0.08f, 0.10f, 1f),
-                ShowAct3RoleSelection);
+                EnterAltarAfterLevel2);
 
             GameObject subBtnRow = CreateHorizontalRow("ClearSubBtnRow", container.transform, 50f, 24f, TextAnchor.MiddleCenter);
             CreateLayoutButton("ClearRestartBtn", subBtnRow.transform, "重新開始遊戲", 220f, 46f,
@@ -2277,46 +2333,33 @@ namespace MiniProject.GameFlow
             clearScreenPanel.SetActive(false);
         }
 
-        private void BuildAct3RoleSelectUI(Transform root)
+        private void BuildKingNotReadyUI(Transform root)
         {
-            act3SelectPanel = CreateFullscreenPanel("Act3_RoleSelect_Panel", root, new Color(0.02f, 0.03f, 0.06f, 0.97f));
+            kingNotReadyPanel = CreateFullscreenPanel("KingNotReady_Panel", root, new Color(0.02f, 0.03f, 0.06f, 0.80f));
 
-            GameObject box = CreatePanelBox("Act3_Card", act3SelectPanel.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 540f),
-                new Color(0.05f, 0.06f, 0.10f, 0.96f), new Color(0.95f, 0.82f, 0.45f, 0.82f));
+            GameObject box = CreatePanelBox("KingNotReady_Card", kingNotReadyPanel.transform,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 320f),
+                new Color(0.06f, 0.07f, 0.11f, 0.97f), new Color(0.92f, 0.78f, 0.42f, 0.78f));
+            kingNotReadyCardRT = box.GetComponent<RectTransform>();
 
-            ConfigureAutoHeightVerticalLayout(box, 56, 44, 40, 22f);
+            ConfigureAutoHeightVerticalLayout(box, 52, 42, 40, 20f);
 
-            CreateLayoutText("Act3Tag", box.transform, "ACT III · GAME START", 22, FontStyle.Bold,
-                new Color(0.58f, 0.88f, 1.0f, 0.95f), TextAnchor.MiddleCenter, 1.2f);
+            CreateLayoutText("KingNoticeTitle", box.transform, "以 國 王 角 色 遊 玩", 32, FontStyle.Bold,
+                new Color(1.0f, 0.91f, 0.62f, 1f), TextAnchor.MiddleCenter, 1.2f);
 
-            CreateLayoutText("Act3Title", box.transform, "新 一 輪 ・ 遊 戲 開 始", 42, FontStyle.Bold,
-                new Color(1.0f, 0.92f, 0.62f, 1f), TextAnchor.MiddleCenter, 1.2f);
+            CreateLayoutDivider("KingNoticeDiv", box.transform, 380f, new Color(0.92f, 0.78f, 0.42f, 0.42f));
 
-            CreateLayoutDivider("Act3Div", box.transform, 460f, new Color(1f, 0.88f, 0.45f, 0.4f));
-
-            CreateLayoutText("Act3Prompt", box.transform, "輪迴再度展開，請選擇這一輪想體驗的角色：", 24, FontStyle.Normal,
-                new Color(0.90f, 0.93f, 0.97f, 0.95f), TextAnchor.MiddleCenter, 1.3f);
+            CreateLayoutText("KingNoticeBody", box.transform, "此 模 式 尚 未 開 放", 26, FontStyle.Bold,
+                new Color(0.92f, 0.94f, 0.98f, 1f), TextAnchor.MiddleCenter, 1.35f);
 
             CreateLayoutSpacer(box.transform, 6f);
 
-            GameObject rolesRow = CreateHorizontalRow("Act3RolesRow", box.transform, 112f, 36f, TextAnchor.MiddleCenter);
-            CreateLayoutButton("RoleCitizenBtn", rolesRow.transform, "1.  平 民", 310f, 108f,
-                new Color(0.14f, 0.20f, 0.30f, 0.96f), new Color(0.22f, 0.32f, 0.46f, 1f), Color.white,
-                OnSelectAct3Citizen);
+            GameObject okRow = CreateHorizontalRow("KingNoticeOkRow", box.transform, 54f, 0f, TextAnchor.MiddleCenter);
+            CreateLayoutButton("KingNoticeOkBtn", okRow.transform, "確  定", 220f, 52f,
+                new Color(0.84f, 0.68f, 0.28f, 0.96f), new Color(0.96f, 0.82f, 0.42f, 1f), new Color(0.08f, 0.08f, 0.10f, 1f),
+                CloseKingNotReadyPopup);
 
-            CreateLayoutButton("RoleKingBtn", rolesRow.transform, "2.  國 王", 310f, 108f,
-                new Color(0.84f, 0.67f, 0.26f, 0.96f), new Color(0.98f, 0.83f, 0.40f, 1f), new Color(0.08f, 0.08f, 0.10f, 1f),
-                OnSelectAct3King);
-
-            CreateLayoutSpacer(box.transform, 6f);
-
-            GameObject backRow = CreateHorizontalRow("Act3BackRow", box.transform, 48f, 0f, TextAnchor.MiddleCenter);
-            CreateLayoutButton("Act3BackMenuBtn", backRow.transform, "返回主選單", 220f, 44f,
-                new Color(0.14f, 0.15f, 0.20f, 0.9f), new Color(0.24f, 0.26f, 0.34f, 1f), new Color(0.85f, 0.88f, 0.92f, 1f),
-                ReturnToMainMenuWithReload);
-
-            act3SelectPanel.SetActive(false);
+            kingNotReadyPanel.SetActive(false);
         }
 
         #endregion

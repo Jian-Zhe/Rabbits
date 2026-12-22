@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 using MiniProject.Player;
 using MiniProject.Portals;
 
@@ -85,14 +88,15 @@ namespace MiniProject.UI
             Vector3 interiorLookTarget,
             AudioClip fallWhooshClip,
             AudioClip brokenWorldClip,
-            Action onComplete)
+            Action onComplete,
+            float initialVerticalVelocity = 0f)
         {
             if (activeInstance == null)
             {
                 GameObject go = new GameObject("Screen_Shatter_Effect");
                 activeInstance = go.AddComponent<ScreenShatterEffect>();
             }
-            activeInstance.StartFullSequence(player, interiorCamPos, interiorLookTarget, fallWhooshClip, brokenWorldClip, onComplete);
+            activeInstance.StartFullSequence(player, interiorCamPos, interiorLookTarget, fallWhooshClip, brokenWorldClip, onComplete, initialVerticalVelocity);
         }
 
         public static void ClearActiveOverlay()
@@ -157,11 +161,12 @@ namespace MiniProject.UI
             Vector3 interiorLookTarget,
             AudioClip fallWhooshClip,
             AudioClip brokenWorldClip,
-            Action onComplete)
+            Action onComplete,
+            float initialVerticalVelocity)
         {
             if (isRunning) return;
             isRunning = true;
-            StartCoroutine(FullFallAndShatterCoroutine(player, interiorCamPos, interiorLookTarget, fallWhooshClip, brokenWorldClip, onComplete));
+            StartCoroutine(FullFallAndShatterCoroutine(player, interiorCamPos, interiorLookTarget, fallWhooshClip, brokenWorldClip, onComplete, initialVerticalVelocity));
         }
 
         private IEnumerator FullFallAndShatterCoroutine(
@@ -170,7 +175,8 @@ namespace MiniProject.UI
             Vector3 interiorLookTarget,
             AudioClip fallWhooshClip,
             AudioClip brokenWorldClip,
-            Action onComplete)
+            Action onComplete,
+            float initialVerticalVelocity)
         {
             BuildBaseOverlayCanvas();
             EnsureProceduralAudio();
@@ -186,7 +192,7 @@ namespace MiniProject.UI
             Vector3 origCamLocalPos = playerCamT != null ? playerCamT.localPosition : Vector3.zero;
 
             // =========================================================================
-            // 階段 1：墜落演出（類似 Level 2-2：加速下墜 ＋ flame.wav 飛越音效 ＋ 星光流光）
+            // 階段 1：真實延續起跳慣性的跳下墜落演出（保留自由轉頭觀察遠去的高牆＋外圈柔和速度流光）
             // =========================================================================
             Color startFogCol = RenderSettings.fogColor;
             float startFogDens = RenderSettings.fogDensity;
@@ -195,17 +201,21 @@ namespace MiniProject.UI
             Color cosmicAmbient = new Color(0.04f, 0.05f, 0.09f, 1f);
 
             AudioClip whoosh = fallWhooshClip != null ? fallWhooshClip : generatedFallWhooshClip;
-            if (sfxSource != null && whoosh != null)
-            {
-                sfxSource.PlayOneShot(whoosh, 0.85f);
-            }
+            bool whooshPlayed = false;
 
             BuildFallStreakParticles();
 
-            float fallDuration = 3.0f;
+            float fallDuration = 4.40f;
             float elapsed = 0f;
             float currentYaw = player != null ? player.CurrentYaw : 90f;
             float currentPitch = player != null ? player.CurrentPitch : 0f;
+
+            // 延續玩家原本跳出牆縫時的真實水平拋物線與垂直速度，不要突兀中斷起跳手感
+            Vector3 horizVel = player != null
+                ? new Vector3(Mathf.Max(3.6f, player.transform.forward.x * 5.2f), 0f, player.transform.forward.z * 3.5f)
+                : new Vector3(4.2f, 0f, 0f);
+            float vy = Mathf.Clamp(initialVerticalVelocity, -3f, 8.5f);
+            if (vy > -1f) vy = Mathf.Max(vy, 1.4f); // 確保躍出邊緣時有一小段失重拋物線弧度
 
             while (elapsed < fallDuration)
             {
@@ -213,51 +223,75 @@ namespace MiniProject.UI
                 elapsed += dt;
                 float t = Mathf.Clamp01(elapsed / fallDuration);
 
+                // 真實重力加速下墜（先拋出弧線、失重下傾，接著越來越快地墜入深淵）
+                vy = Mathf.Max(-46f, vy - 22.0f * dt);
+                horizVel *= Mathf.Exp(-0.85f * dt);
+
                 if (player != null)
                 {
-                    float downSpeed = Mathf.Lerp(7.5f, 36.0f, t * t);
-                    Vector3 move = new Vector3(1.8f * (1f - t), -downSpeed, 0f) * dt;
+                    Vector3 move = (horizVel + Vector3.up * vy) * dt;
                     CharacterController cc = player.CharacterController;
                     if (cc != null && cc.enabled) cc.Move(move);
                     else player.transform.position += move;
 
-                    currentPitch = Mathf.Lerp(currentPitch, -28f, dt * 1.4f);
+                    // 允許玩家在墜落過程中自然轉動滑鼠（可低頭看無底深淵，或抬頭望見牆壁迅速遠去）
+                    ApplyFreeFallLook(ref currentYaw, ref currentPitch, Mathf.Lerp(0.9f, 0.35f, t));
                     player.SetLookAngles(currentYaw, currentPitch);
                 }
 
-                float darkT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.06f, 0.58f, t));
+                // 在角色翻過跳躍頂點、真正開始加速下墜的瞬間才觸發 flame.wav 飛越風聲
+                if (!whooshPlayed && (vy < -5.5f || elapsed >= 0.42f))
+                {
+                    whooshPlayed = true;
+                    if (sfxSource != null && whoosh != null)
+                    {
+                        sfxSource.PlayOneShot(whoosh, 0.85f);
+                    }
+                }
+
+                // 前段維持原場景白霧讓玩家真實看見自己躍出石牆，隨後隨墜落深度漸沉入深暗虛空
+                float fallSpeedNorm = Mathf.Clamp01((-vy - 4f) / 34f);
+                float darkT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.14f, 0.62f, t));
                 LevelFogController.SetCutsceneFogOverride(
                     true,
                     Color.Lerp(startFogCol, cosmicFogCol, darkT),
                     Mathf.Lerp(startFogDens, 0.018f, darkT),
                     Color.Lerp(startAmbient, cosmicAmbient, darkT));
 
-                float warpT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.16f, 0.90f, t));
-                if (playerCam != null) playerCam.fieldOfView = Mathf.Lerp(origFov, origFov + 11f, warpT);
-                if (playerCamT != null && warpT > 0.05f)
+                // 隨真實墜落速度平滑拉開視野與細微風壓震動
+                float warpT = Mathf.SmoothStep(0f, 1f, fallSpeedNorm);
+                if (playerCam != null) playerCam.fieldOfView = Mathf.Lerp(origFov, origFov + 10.5f, warpT);
+                if (playerCamT != null && warpT > 0.12f)
                 {
-                    float micro = 0.018f * warpT;
+                    float micro = 0.016f * warpT;
                     playerCamT.localPosition = origCamLocalPos + new Vector3(
                         UnityEngine.Random.Range(-1f, 1f) * micro,
                         UnityEngine.Random.Range(-1f, 1f) * micro,
                         0f);
                 }
 
+                // 外圈速度流光僅在真正進入高速墜落後才柔和浮現（節奏更平緩）
                 if (fallOverlayGroup != null)
                 {
-                    fallOverlayGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.42f, t))
-                                           * (1f - Mathf.InverseLerp(0.80f, 1.0f, t));
+                    float streakIn = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.20f, 0.45f, t)) * warpT;
+                    float streakOut = 1f - Mathf.InverseLerp(0.84f, 0.96f, t);
+                    fallOverlayGroup.alpha = streakIn * streakOut;
                 }
-                UpdateFallStreakParticles(dt, Mathf.Lerp(0.75f, 2.9f, warpT), warpT);
+                UpdateFallStreakParticles(dt, Mathf.Lerp(0.55f, 1.65f, warpT), warpT);
 
-                if (transitionFadeOverlay != null && t > 0.76f)
+                if (transitionFadeOverlay != null && t > 0.82f)
                 {
-                    float fadeOut = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.76f, 1.0f, t));
+                    float fadeOut = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.82f, 0.96f, t));
                     transitionFadeOverlay.color = new Color(0.006f, 0.008f, 0.015f, fadeOut);
                 }
 
                 yield return null;
             }
+
+            // 在全黑中短暫靜默喘息 0.25 秒，讓轉場進入場景內鏡頭更自然有電影節奏
+            if (transitionFadeOverlay != null)
+                transitionFadeOverlay.color = new Color(0.006f, 0.008f, 0.015f, 1f);
+            yield return new WaitForSecondsRealtime(0.25f);
 
             if (playerCam != null)
             {
@@ -268,44 +302,58 @@ namespace MiniProject.UI
             if (fallOverlayGroup != null) fallOverlayGroup.gameObject.SetActive(false);
 
             // =========================================================================
-            // 階段 2：把鏡頭放到 Level 2-1 場景內（清晰深藍地城光感，清楚看見傳送門與平台！）
+            // 階段 2：從遠方流暢 Zoom In 推進至場景內定點（結合 18m 實體推軌 ＋ 68°→50° 鏡頭拉近）
             // =========================================================================
             Color interiorFogCol = new Color(0.030f, 0.042f, 0.078f, 1f);
             Color interiorAmbCol = new Color(0.24f, 0.28f, 0.36f, 1f);
-            LevelFogController.SetCutsceneFogOverride(true, interiorFogCol, 0.010f, interiorAmbCol);
+            LevelFogController.SetCutsceneFogOverride(true, interiorFogCol, 0.008f, interiorAmbCol);
+
+            Vector3 backDir = (interiorCamPos - interiorLookTarget).normalized;
+            Vector3 farStartPos = interiorCamPos + backDir * 18.0f;
+            const float startFov = 68f;
+            const float finalFov = 50f;
 
             GameObject camObj = new GameObject("Shatter_Interior_Camera");
             interiorCutsceneCam = camObj.AddComponent<Camera>();
             interiorCutsceneCam.clearFlags = CameraClearFlags.SolidColor;
             interiorCutsceneCam.backgroundColor = interiorFogCol;
-            interiorCutsceneCam.fieldOfView = 52f;
+            interiorCutsceneCam.fieldOfView = startFov;
             interiorCutsceneCam.nearClipPlane = 0.1f;
-            interiorCutsceneCam.farClipPlane = 220f;
+            interiorCutsceneCam.farClipPlane = 240f;
             interiorCutsceneCam.cullingMask = ~(1 << LayerMask.NameToLayer("UI"));
             interiorCutsceneCam.depth = 50f;
-            interiorCutsceneCam.transform.position = interiorCamPos;
+            interiorCutsceneCam.transform.position = farStartPos;
             interiorCutsceneCam.transform.LookAt(interiorLookTarget, Vector3.up);
 
-            float interiorHold = 1.20f;
+            float zoomInDuration = 2.15f;
             elapsed = 0f;
-            Vector3 dollyEndPos = Vector3.Lerp(interiorCamPos, interiorLookTarget, 0.10f);
 
-            while (elapsed < interiorHold)
+            while (elapsed < zoomInDuration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(elapsed / interiorHold);
+                float t = Mathf.Clamp01(elapsed / zoomInDuration);
+                // Smooth Ease-Out Cubic：由遠方流暢加速拉近，最後平穩煞停定格於目標定點
+                float easeOut = 1f - Mathf.Pow(1f - t, 3f);
 
-                interiorCutsceneCam.transform.position = Vector3.Lerp(interiorCamPos, dollyEndPos, Mathf.SmoothStep(0f, 1f, t));
+                interiorCutsceneCam.transform.position = Vector3.Lerp(farStartPos, interiorCamPos, easeOut);
+                interiorCutsceneCam.fieldOfView = Mathf.Lerp(startFov, finalFov, easeOut);
                 interiorCutsceneCam.transform.LookAt(interiorLookTarget, Vector3.up);
 
                 if (transitionFadeOverlay != null)
                 {
-                    float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.30f, t));
+                    float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.26f, t));
                     transitionFadeOverlay.color = new Color(0.006f, 0.008f, 0.015f, a);
                 }
                 yield return null;
             }
+
+            interiorCutsceneCam.transform.position = interiorCamPos;
+            interiorCutsceneCam.fieldOfView = finalFov;
+            interiorCutsceneCam.transform.LookAt(interiorLookTarget, Vector3.up);
             if (transitionFadeOverlay != null) transitionFadeOverlay.color = new Color(0f, 0f, 0f, 0f);
+
+            // 定點短暫靜止 0.22 秒蓄勢，隨即開始龜裂碎裂
+            yield return new WaitForSecondsRealtime(0.22f);
 
             // =========================================================================
             // 階段 3：以 RenderTexture 精準擷取場景內實景 → 將鏡頭移至純淨高空 (0, 5000, 0)
@@ -733,7 +781,8 @@ namespace MiniProject.UI
 
                 float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
                 Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                float radius = UnityEngine.Random.Range(110f, 1150f);
+                // 只分布於畫面外圈（避開正中央視野，讓中心保持開闊乾淨）
+                float radius = UnityEngine.Random.Range(420f, 1280f);
 
                 // 簡潔低飽和灰白／淡銀色，細緻克制、不刺眼
                 float lum = UnityEngine.Random.Range(0.76f, 0.90f);
@@ -755,7 +804,7 @@ namespace MiniProject.UI
                     image = img,
                     dir = dir,
                     radius = radius,
-                    speed = UnityEngine.Random.Range(320f, 880f),
+                    speed = UnityEngine.Random.Range(185f, 480f),
                     width = w,
                     length = len,
                     baseColor = baseCol
@@ -769,17 +818,36 @@ namespace MiniProject.UI
             {
                 FallStreakParticle p = fallStreaks[i];
                 p.radius += p.speed * speedMult * dt;
-                if (p.radius > 1250f)
+                if (p.radius > 1360f)
                 {
-                    p.radius = UnityEngine.Random.Range(70f, 220f);
+                    // 從畫面外圈開始往邊緣擴散，絕不從正中央冒出
+                    p.radius = UnityEngine.Random.Range(420f, 620f);
                 }
                 p.rect.anchoredPosition = p.dir * p.radius;
                 p.rect.sizeDelta = new Vector2(p.width, p.length * Mathf.Lerp(0.45f, 2.3f, stretchFactor));
-                float edgeAlpha = Mathf.InverseLerp(70f, 340f, p.radius);
+                float edgeAlpha = Mathf.InverseLerp(420f, 700f, p.radius);
                 Color c = p.baseColor;
                 c.a *= edgeAlpha;
                 p.image.color = c;
             }
+        }
+
+        private static void ApplyFreeFallLook(ref float yaw, ref float pitch, float sensitivityScale)
+        {
+            if (Cursor.lockState != CursorLockMode.Locked) return;
+
+            Vector2 mouseDelta = Vector2.zero;
+#if ENABLE_INPUT_SYSTEM
+            if (Mouse.current != null)
+            {
+                mouseDelta = Mouse.current.delta.ReadValue();
+            }
+#else
+            mouseDelta = new Vector2(Input.GetAxisRaw("Mouse X") * 10f, Input.GetAxisRaw("Mouse Y") * 10f);
+#endif
+            float sens = 0.12f * sensitivityScale;
+            yaw += mouseDelta.x * sens;
+            pitch = Mathf.Clamp(pitch - mouseDelta.y * sens, -85f, 85f);
         }
 
         private void EnsureProceduralAudio()

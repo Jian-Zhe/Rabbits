@@ -74,8 +74,11 @@ public class PlayerCubeMovement : MonoBehaviour
     [SerializeField] private ParticleSystem jumpParticle;
     [SerializeField] private AudioSource sfxAudioSource;
     
+    [SerializeField] private bool playJumpSfx = false;
+    [SerializeField] private bool playLandingSfx = true;
     [SerializeField] private AudioClip jumpAudioClip;
-    [Range(0f, 5f)] [SerializeField] private float jumpVolume = 1.5f;  // 跳躍獨立音量
+    [SerializeField] private AudioClip landAudioClip;
+    [Range(0f, 5f)] [SerializeField] private float jumpVolume = 0.42f;  // 落地獨立音量
 
     [SerializeField] private AudioClip dashAudioClip;
     [Range(0f, 5f)] [SerializeField] private float dashVolume = 1.5f;  // 衝刺獨立音量
@@ -90,6 +93,10 @@ public class PlayerCubeMovement : MonoBehaviour
     private Rigidbody rb;
     private CapsuleCollider capsuleCol;
     private bool isGrounded;
+    private bool wasGrounded = true;
+    private bool jumpedSinceGrounded = false;
+    private float airborneDuration = 0f;
+    private float peakFallSpeed = 0f;
 
     private Vector3 initialScale;
 
@@ -141,11 +148,42 @@ public class PlayerCubeMovement : MonoBehaviour
             isGrounded = false;
         }
 
+        // 落地音效判定：僅在真實跳躍或高處落下著地時播放 jump.wav（一般走路不觸發）
+        if (!wasGrounded && isGrounded)
+        {
+            bool realJumpLand = jumpedSinceGrounded && airborneDuration > 0.12f;
+            bool realDropLand = !jumpedSinceGrounded && airborneDuration > 0.32f && peakFallSpeed > 6.5f;
+            if (realJumpLand || realDropLand)
+            {
+                PlayLandAudio();
+            }
+            jumpedSinceGrounded = false;
+            airborneDuration = 0f;
+            peakFallSpeed = 0f;
+        }
+        else if (!isGrounded)
+        {
+            airborneDuration += Time.deltaTime;
+            if (rb != null && rb.linearVelocity.y < 0f)
+                peakFallSpeed = Mathf.Max(peakFallSpeed, -rb.linearVelocity.y);
+        }
+        else
+        {
+            airborneDuration = 0f;
+            peakFallSpeed = 0f;
+            jumpedSinceGrounded = false;
+        }
+        wasGrounded = isGrounded;
+
         // 3. F 鍵起跳 (衝刺期間禁止跳躍干擾動量)
         if (isGrounded && !isDashing && Input.GetKeyDown(KeyCode.F))
         {
             lastJumpTime = Time.time;
             isGrounded = false;
+            wasGrounded = false;
+            jumpedSinceGrounded = true;
+            airborneDuration = 0f;
+            peakFallSpeed = 0f;
             
             // 清空垂直殘餘速度並施加向上衝量
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
@@ -535,10 +573,23 @@ public class PlayerCubeMovement : MonoBehaviour
             jumpParticle.Play();
         }
 
-        if (sfxAudioSource != null && jumpAudioClip != null)
+        if (playJumpSfx && sfxAudioSource != null && jumpAudioClip != null)
         {
             sfxAudioSource.pitch = 1.0f;
+            sfxAudioSource.bypassReverbZones = true;
+            sfxAudioSource.reverbZoneMix = 0f;
             sfxAudioSource.PlayOneShot(jumpAudioClip, jumpVolume);
+        }
+    }
+
+    private void PlayLandAudio()
+    {
+        AudioClip clip = landAudioClip != null ? landAudioClip : jumpAudioClip;
+        if (playLandingSfx && sfxAudioSource != null && clip != null)
+        {
+            sfxAudioSource.bypassReverbZones = true;
+            sfxAudioSource.reverbZoneMix = 0f;
+            sfxAudioSource.PlayOneShot(clip, jumpVolume);
         }
     }
 
@@ -549,6 +600,10 @@ public class PlayerCubeMovement : MonoBehaviour
     {
         lastJumpTime = Time.time;
         isGrounded = false;
+        wasGrounded = false;
+        jumpedSinceGrounded = true;
+        airborneDuration = 0f;
+        peakFallSpeed = 0f;
 
         // 若正在衝刺或突進，先關閉重力鎖定以確保能正常向上飛起
         rb.useGravity = true;

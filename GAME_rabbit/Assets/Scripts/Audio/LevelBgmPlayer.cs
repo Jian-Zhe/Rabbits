@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using MiniProject.GameFlow;
 
 namespace MiniProject.Audio
 {
@@ -45,6 +46,7 @@ namespace MiniProject.Audio
         private bool hasPlayedOneShotTransition = false;
 
         public bool HasPlayedOneShotTransition => hasPlayedOneShotTransition;
+        private float EffectiveVolume => Mathf.Clamp01(volume * (GameProgressState.WorldBgmVolume01 / 0.65f));
 
         public void Configure(AudioClip clip, float targetVolume, float gapSeconds, float fadeSeconds = 1.0f)
         {
@@ -169,9 +171,9 @@ namespace MiniProject.Audio
 
             if (loopGapSeconds <= 0.01f)
             {
-                // Seamless continuous loop (level2-1)
+                // Seamless continuous loop (level2-1), scaled by Armillary Sphere's persisted BGM volume ring
                 bgmSource.loop = true;
-                bgmSource.volume = volume;
+                bgmSource.volume = EffectiveVolume;
                 bgmSource.Play();
             }
             else
@@ -206,12 +208,45 @@ namespace MiniProject.Audio
             return true;
         }
 
+        public bool IsPlayingAny =>
+            (bgmSource != null && bgmSource.isPlaying) ||
+            (transitionSource != null && transitionSource.isPlaying);
+
+        /// <summary>
+        /// Smoothly fades out and stops all active BGM channels (e.g., when jumping out of the scene).
+        /// </summary>
+        public void FadeOutAndStop(float durationSeconds = 1.8f)
+        {
+            StopAllActiveRoutines();
+            transitionRoutine = StartCoroutine(FadeOutAndStopRoutine(Mathf.Max(0.1f, durationSeconds)));
+        }
+
+        private IEnumerator FadeOutAndStopRoutine(float durationSeconds)
+        {
+            float bgmStart = (bgmSource != null && bgmSource.isPlaying) ? bgmSource.volume : 0f;
+            float trStart = (transitionSource != null && transitionSource.isPlaying) ? transitionSource.volume : 0f;
+
+            float elapsed = 0f;
+            while (elapsed < durationSeconds)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float k = 1f - Mathf.Clamp01(elapsed / durationSeconds);
+                if (bgmSource != null && bgmSource.isPlaying) bgmSource.volume = bgmStart * k;
+                if (transitionSource != null && transitionSource.isPlaying) transitionSource.volume = trStart * k;
+                yield return null;
+            }
+
+            if (bgmSource != null) { bgmSource.volume = 0f; bgmSource.Stop(); }
+            if (transitionSource != null) { transitionSource.volume = 0f; transitionSource.Stop(); }
+            transitionRoutine = null;
+        }
+
         /// <summary>
         /// Resets the one-shot guard and smoothly restores the main level BGM (used on level restart).
         /// </summary>
         public void ResetTransitionState()
         {
-            bool wasInTransition = hasPlayedOneShotTransition || (transitionSource != null && transitionSource.isPlaying);
+            bool wasInTransition = hasPlayedOneShotTransition || (transitionSource != null && transitionSource.isPlaying) || !IsPlayingAny;
             hasPlayedOneShotTransition = false;
             if (wasInTransition)
             {
@@ -311,7 +346,7 @@ namespace MiniProject.Audio
                 float clipLen = bgmClip.length;
                 float actualFade = Mathf.Min(fadeDuration, clipLen * 0.2f);
 
-                bgmSource.volume = actualFade > 0.01f ? 0f : volume;
+                bgmSource.volume = actualFade > 0.01f ? 0f : EffectiveVolume;
                 bgmSource.Play();
 
                 // Fade in smoothly
@@ -321,10 +356,10 @@ namespace MiniProject.Audio
                     while (elapsed < actualFade)
                     {
                         elapsed += Time.deltaTime;
-                        bgmSource.volume = Mathf.Lerp(0f, volume, Mathf.Clamp01(elapsed / actualFade));
+                        bgmSource.volume = Mathf.Lerp(0f, EffectiveVolume, Mathf.Clamp01(elapsed / actualFade));
                         yield return null;
                     }
-                    bgmSource.volume = volume;
+                    bgmSource.volume = EffectiveVolume;
                 }
 
                 // Play body of clip until fade-out window

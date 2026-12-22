@@ -3,10 +3,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 #endif
+using MiniProject.Altar;
 using MiniProject.GameFlow;
 using MiniProject.Player;
+using MiniProject.Village;
 
 namespace MiniProject.UI
 {
@@ -167,7 +170,15 @@ namespace MiniProject.UI
                 }
             }
 
-            if (!isDead && Input.GetKeyDown(KeyCode.Escape))
+            bool externalModalOpen = AltarSanctuaryController.IsUiOpen || VillageDialogueManager.IsDialogueOpen;
+            if (hudRoot != null && !isPaused && !isDead)
+            {
+                bool shouldShowHud = !externalModalOpen;
+                if (hudRoot.activeSelf != shouldShowHud)
+                    hudRoot.SetActive(shouldShowHud);
+            }
+
+            if (!isDead && !externalModalOpen && WasEscapePressed())
             {
                 if (controlsPanel != null && controlsPanel.activeSelf)
                 {
@@ -182,6 +193,14 @@ namespace MiniProject.UI
                     PauseGame();
                 }
             }
+        }
+
+        private static bool WasEscapePressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
+#endif
+            return Input.GetKeyDown(KeyCode.Escape);
         }
 
         private void UpdateCombatHudBars()
@@ -301,6 +320,13 @@ namespace MiniProject.UI
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
+        private void ReturnToMainMenu()
+        {
+            Time.timeScale = 1f;
+            IsOverlayOpen = false;
+            SceneManager.LoadScene("SampleScene");
+        }
+
         private void QuitGame()
         {
             Time.timeScale = 1f;
@@ -398,15 +424,21 @@ namespace MiniProject.UI
             }
             else
             {
-                // Minimalist Level 2 HUD for exploration scenes (RabbitKingdom_Night): subtle dot crosshair + top-left ESC hint
-                GameObject dotObj = new GameObject("Center_Crosshair", typeof(RectTransform));
-                dotObj.transform.SetParent(hudRoot.transform, false);
-                Image dot = dotObj.AddComponent<Image>();
-                dot.color = new Color(1f, 1f, 1f, 0.40f);
-                dot.raycastTarget = false;
-                RectTransform dRt = dotObj.GetComponent<RectTransform>();
-                dRt.anchorMin = dRt.anchorMax = new Vector2(0.5f, 0.5f);
-                dRt.sizeDelta = new Vector2(5f, 5f);
+                // Minimalist HUD for exploration scenes (skip crosshair in AltarSanctuary where ArmillarySphereController draws the dynamic reticle)
+                if (SceneManager.GetActiveScene().name != "AltarSanctuary")
+                {
+                    GameObject dotObj = new GameObject("Center_Crosshair", typeof(RectTransform));
+                    dotObj.transform.SetParent(hudRoot.transform, false);
+                    Image dot = dotObj.AddComponent<Image>();
+                    dot.color = new Color(1f, 1f, 1f, 0.80f);
+                    dot.raycastTarget = false;
+                    Outline dotOl = dotObj.AddComponent<Outline>();
+                    dotOl.effectColor = new Color(0f, 0f, 0f, 0.70f);
+                    dotOl.effectDistance = new Vector2(1.2f, -1.2f);
+                    RectTransform dRt = dotObj.GetComponent<RectTransform>();
+                    dRt.anchorMin = dRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    dRt.sizeDelta = new Vector2(7f, 7f);
+                }
 
                 CreateText("EscHint", hudRoot.transform, "ESC", 16, FontStyle.Normal,
                     new Color(1f, 1f, 1f, 0.34f), TextAnchor.MiddleLeft,
@@ -490,6 +522,9 @@ namespace MiniProject.UI
             GameObject r3 = CreateHorizontalRow("ControlsRow", box.transform, 50f, 0f);
             CreateLayoutButton("ControlsBtn", r3.transform, "操 作 說 明", 330f, 48f, BtnSlateNormal, BtnSlateHighlight, Color.white, OpenControls);
 
+            GameObject rMenu = CreateHorizontalRow("MainMenuRow", box.transform, 50f, 0f);
+            CreateLayoutButton("MainMenuBtn", rMenu.transform, "返 回 主 選 單", 330f, 48f, BtnSlateNormal, BtnSlateHighlight, Color.white, ReturnToMainMenu);
+
             GameObject r4 = CreateHorizontalRow("QuitRow", box.transform, 50f, 0f);
             CreateLayoutButton("QuitBtn", r4.transform, "離 開 遊 戲", 330f, 48f, BtnDangerNormal, BtnDangerHighlight, BtnDangerText, QuitGame);
 
@@ -519,6 +554,7 @@ namespace MiniProject.UI
                 : "W / A / S / D  —  移動\n" +
                   "Left Shift  —  奔跑\n" +
                   "Space  —  跳躍\n" +
+                  "E  —  與祭壇 / 兔子對話互動\n" +
                   "V  —  切換第一 / 第三人稱視角\n" +
                   "M  —  開關小地圖\n" +
                   "ESC  —  暫停 / 選單";

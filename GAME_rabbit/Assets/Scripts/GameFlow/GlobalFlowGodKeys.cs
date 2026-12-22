@@ -1,0 +1,482 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+using MiniProject.Player;
+using MiniProject.UI;
+
+namespace MiniProject.GameFlow
+{
+    /// <summary>
+    /// Global stage & transition test God Keys (keys 1-9, 0 — works in every scene & menu):
+    ///   1 : Level1_Main（若已在 Level1_Main 再按一次 1，瞬移到通往 BossArena 的傳送門前）
+    ///   2 : BossArena 出口傳送門前（走一步即可測試 BossArena → 創世祭壇）
+    ///   3 : AltarSanctuary 第一階段（尾巴長度設定 → 返回主畫面）
+    ///   4 : 主畫面（已設定短尾狀態，點「開始遊戲」可測試進入兔子王國）
+    ///   5 : RabbitKingdom_Night 兔子王國（若已在兔子王國再按一次 5，瞬移到往 Level 2-1 的廣場傳送門前）
+    ///   6 : Level 2-1 破碎傳送門（若已在 Level 2-1 再按一次 6，直接瞬移並對齊解答視角，左鍵即進入 Level 2-2）
+    ///   7 : Level 2-2 無限階梯（若已在 Level 2-2 再按一次 7，直接跳到通關畫面測試「前往創世祭壇」）
+    ///   8 : AltarSanctuary 第二階段（修改世界運行規則 → 返回主畫面解鎖國王選項）
+    ///   9 : 主畫面（已解鎖國王角色，可測試「以國王角色遊玩 → 此模式尚未開放」）
+    ///   0 : 重置全部進度（清除短尾與國王解鎖）並回到初始主畫面
+    /// </summary>
+    public class GlobalFlowGodKeys : MonoBehaviour
+    {
+        private enum PendingPostLoadAction
+        {
+            None,
+            TeleportNearBossExitPortal,
+            TeleportNearLevel1ExitPortal,
+            TeleportNearVillagePortal
+        }
+
+        private static GlobalFlowGodKeys instance;
+        private PendingPostLoadAction pendingAction = PendingPostLoadAction.None;
+
+        // Lightweight top-center toast UI
+        private Canvas toastCanvas;
+        private CanvasGroup toastGroup;
+        private Text toastText;
+        private Coroutine toastCoroutine;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic()
+        {
+            instance = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void EnsureInstance()
+        {
+            if (instance != null) return;
+            GameObject go = new GameObject("Global_Flow_GodKeys");
+            DontDestroyOnLoad(go);
+            instance = go.AddComponent<GlobalFlowGodKeys>();
+        }
+
+        private void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            instance = this;
+            DontDestroyOnLoad(gameObject);
+            BuildToastUI();
+            SceneManager.sceneLoaded += OnSceneLoaded;
+
+            Debug.Log(
+                "<color=cyan>[GodKeys 1-9, 0 已啟用]</color> " +
+                "1:Level1(再按到出口) | 2:Boss出口前 | 3:祭壇1(短尾) | 4:主畫面(已設短尾) | " +
+                "5:兔子王國(再按到傳送門) | 6:Level2-1(再按對齊傳送門) | 7:Level2-2(再按直達通關) | " +
+                "8:祭壇2(修改世界規則) | 9:主畫面(已解鎖國王) | 0:重置進度回主畫面");
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this)
+            {
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+                instance = null;
+            }
+        }
+
+        private void Update()
+        {
+            if (WasDigitPressed(1)) HandleKey1();
+            else if (WasDigitPressed(2)) HandleKey2();
+            else if (WasDigitPressed(3)) HandleKey3();
+            else if (WasDigitPressed(4)) HandleKey4();
+            else if (WasDigitPressed(5)) HandleKey5();
+            else if (WasDigitPressed(6)) HandleKey6();
+            else if (WasDigitPressed(7)) HandleKey7();
+            else if (WasDigitPressed(8)) HandleKey8();
+            else if (WasDigitPressed(9)) HandleKey9();
+            else if (WasDigitPressed(0)) HandleKey0();
+        }
+
+        private void HandleKey1()
+        {
+            string active = SceneManager.GetActiveScene().name;
+            if (active == "Level1_Main")
+            {
+                TeleportLevel1PlayerToScenePortal("BossArena", "[GodKey 1] 已瞬移至 Level 1 出口傳送門前（往 BossArena）");
+            }
+            else
+            {
+                PrepareTransition();
+                pendingAction = PendingPostLoadAction.None;
+                ShowToast("[GodKey 1] 載入 Level 1（再按一次 1 可瞬移至出口傳送門前）");
+                SceneManager.LoadScene("Level1_Main");
+            }
+        }
+
+        private void HandleKey2()
+        {
+            string active = SceneManager.GetActiveScene().name;
+            if (active == "BossArena")
+            {
+                TeleportLevel1PlayerToScenePortal("AltarSanctuary", "[GodKey 2] 已瞬移至 BossArena 出口傳送門前（往創世祭壇）");
+            }
+            else
+            {
+                PrepareTransition();
+                pendingAction = PendingPostLoadAction.TeleportNearBossExitPortal;
+                ShowToast("[GodKey 2] 載入 BossArena 並瞬移至出口傳送門前（往創世祭壇）");
+                SceneManager.LoadScene("BossArena");
+            }
+        }
+
+        private void HandleKey3()
+        {
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            GameProgressState.Level2Cleared = false;
+            GameProgressState.NextAltarVisitStage = AltarVisitStage.Act1_TailOnly;
+            GameProgressState.HasExplicitAltarVisitStage = true;
+            ShowToast("[GodKey 3] 創世祭壇 · 第一階段（無掉落圓環，旋轉內環調整尾巴）");
+            SceneManager.LoadScene("AltarSanctuary");
+        }
+
+        private void HandleKey4()
+        {
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            GameProgressState.TailSetToShort = true;
+            ShowToast("[GodKey 4] 主畫面（已設定短尾）— 點「開始遊戲」可進入兔子王國");
+            SceneManager.LoadScene("SampleScene");
+        }
+
+        private void HandleKey5()
+        {
+            string active = SceneManager.GetActiveScene().name;
+            if (active == "RabbitKingdom_Night")
+            {
+                TeleportPlayerNearVillagePortal();
+            }
+            else
+            {
+                PrepareTransition();
+                pendingAction = PendingPostLoadAction.None;
+                ShowToast("[GodKey 5] 載入兔子王國（靠近兔子按 E 對話；再按一次 5 到往 Level 2-1 傳送門）");
+                SceneManager.LoadScene("RabbitKingdom_Night");
+            }
+        }
+
+        private void HandleKey6()
+        {
+            string active = SceneManager.GetActiveScene().name;
+            if (active == "SampleScene")
+            {
+                GameFlowManager flow = FindAnyObjectByType<GameFlowManager>();
+                if (flow != null)
+                {
+                    flow.GodAlignLevel1PortalForInstantTransition();
+                    ShowToast("[GodKey 6] 已對齊 Level 2-1 傳送門解答視角 — 點左鍵即可進 Level 2-2");
+                    return;
+                }
+            }
+
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            GameFlowManager.SkipMainMenuOnNextSceneLoad();
+            ShowToast("[GodKey 6] 直接進入 Level 2-1（再按一次 6 可直接對齊解答傳送門）");
+            SceneManager.LoadScene("SampleScene");
+        }
+
+        private void HandleKey7()
+        {
+            string active = SceneManager.GetActiveScene().name;
+            if (active == "InfiniteStairsScene")
+            {
+                GameFlowManager flow = FindAnyObjectByType<GameFlowManager>();
+                if (flow != null)
+                {
+                    flow.GodShowLevel2ClearScreenDirectly();
+                    ShowToast("[GodKey 7] 已跳至 Level 2-2 通關畫面 — 點「前往創世祭壇」測試第二階段");
+                    return;
+                }
+            }
+
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            ShowToast("[GodKey 7] 載入 Level 2-2 無限階梯（再按一次 7 直接跳至通關畫面）");
+            SceneManager.LoadScene("InfiniteStairsScene");
+        }
+
+        private void HandleKey8()
+        {
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            GameProgressState.TailSetToShort = true;
+            GameProgressState.Level2Cleared = true;
+            GameProgressState.KingRingInserted = false;
+            if (GameProgressState.WorldDecorLevel01 < 0.30f)
+                GameProgressState.WorldDecorLevel01 = 0.35f;
+            GameProgressState.NextAltarVisitStage = AltarVisitStage.Act2_WorldRules;
+            GameProgressState.HasExplicitAltarVisitStage = true;
+            SceneManager.LoadScene("AltarSanctuary");
+        }
+
+        private void HandleKey9()
+        {
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            GameProgressState.TailSetToShort = true;
+            GameProgressState.KingModeUnlocked = true;
+            ShowToast("[GodKey 9] 主畫面（已解鎖國王角色）— 可測試「以國王角色遊玩」");
+            SceneManager.LoadScene("SampleScene");
+        }
+
+        private void HandleKey0()
+        {
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            GameProgressState.ResetAllProgress();
+            ShowToast("[GodKey 0] 已重置全部進度並返回初始主畫面");
+            SceneManager.LoadScene("SampleScene");
+        }
+
+        private void PrepareTransition()
+        {
+            Time.timeScale = 1f;
+            ScreenShatterEffect.ClearActiveOverlay();
+            GameObject fadeOverlay = GameObject.Find("Screen_Fade_Overlay");
+            if (fadeOverlay != null)
+            {
+                CanvasGroup cg = fadeOverlay.GetComponent<CanvasGroup>();
+                if (cg != null) cg.alpha = 0f;
+            }
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (pendingAction == PendingPostLoadAction.None) return;
+            PendingPostLoadAction act = pendingAction;
+            pendingAction = PendingPostLoadAction.None;
+            StartCoroutine(ExecutePostLoadActionNextFrame(act));
+        }
+
+        private IEnumerator ExecutePostLoadActionNextFrame(PendingPostLoadAction act)
+        {
+            yield return null;
+            yield return null;
+
+            if (act == PendingPostLoadAction.TeleportNearBossExitPortal)
+            {
+                TeleportLevel1PlayerToScenePortal("AltarSanctuary",
+                    "[GodKey 2] 已瞬移至 BossArena 出口傳送門前（往前走入即可進入創世祭壇）");
+            }
+            else if (act == PendingPostLoadAction.TeleportNearLevel1ExitPortal)
+            {
+                TeleportLevel1PlayerToScenePortal("BossArena",
+                    "[GodKey 1] 已瞬移至 Level 1 出口傳送門前（往前走入即可進入 BossArena）");
+            }
+            else if (act == PendingPostLoadAction.TeleportNearVillagePortal)
+            {
+                TeleportPlayerNearVillagePortal();
+            }
+        }
+
+        private void TeleportLevel1PlayerToScenePortal(string expectedTargetScene, string toastMsg)
+        {
+            PlayerCubeMovement l1Player = FindAnyObjectByType<PlayerCubeMovement>();
+            if (l1Player == null) return;
+
+            GamePortal targetPortal = null;
+            GamePortal[] portals = FindObjectsByType<GamePortal>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < portals.Length; i++)
+            {
+                if (portals[i] != null && portals[i].IsLoadSceneMode)
+                {
+                    if (string.IsNullOrEmpty(expectedTargetScene) || portals[i].TargetSceneName == expectedTargetScene)
+                    {
+                        targetPortal = portals[i];
+                        break;
+                    }
+                    if (targetPortal == null) targetPortal = portals[i];
+                }
+            }
+
+            if (targetPortal == null)
+            {
+                ShowToast("此場景找不到跨場景傳送門");
+                return;
+            }
+
+            Vector3 pPos = targetPortal.transform.position;
+            Vector3 offset = new Vector3(0f, 0.5f, -4.0f);
+            Vector3 dest = pPos + offset;
+            if (Physics.Raycast(dest + Vector3.up * 8f, Vector3.down, out RaycastHit hit, 24f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                dest.y = hit.point.y + 0.65f;
+            }
+
+            Rigidbody rb = l1Player.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.position = dest;
+            }
+            l1Player.transform.position = dest;
+
+            Vector3 lookDir = pPos - dest;
+            lookDir.y = 0f;
+            if (lookDir.sqrMagnitude > 0.01f)
+            {
+                l1Player.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+            }
+            Physics.SyncTransforms();
+            ShowToast(toastMsg);
+        }
+
+        private void TeleportPlayerNearVillagePortal()
+        {
+            PlayerController pc = FindAnyObjectByType<PlayerController>();
+            GameObject portal = GameObject.Find("RabbitKingdom_Portal_To_Level2_1");
+            if (pc == null || portal == null) return;
+
+            Vector3 pPos = portal.transform.position;
+            Vector3 dest = pPos + new Vector3(4.2f, 0.4f, 0f);
+            if (Physics.Raycast(dest + Vector3.up * 10f, Vector3.down, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                dest.y = hit.point.y + 0.12f;
+            }
+
+            Vector3 lookDir = pPos - dest;
+            lookDir.y = 0f;
+            float yaw = lookDir.sqrMagnitude > 0.01f ? Mathf.Atan2(lookDir.x, lookDir.z) * Mathf.Rad2Deg : 270f;
+            pc.Teleport(dest, Quaternion.Euler(0f, yaw, 0f));
+            pc.SetLookAngles(yaw, -4f);
+            ShowToast("[GodKey 5] 已瞬移至兔子王國廣場傳送門前（往前走入即可前往 Level 2-1）");
+        }
+
+        private static bool WasDigitPressed(int digit)
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null)
+            {
+                switch (digit)
+                {
+                    case 0: if (Keyboard.current.digit0Key.wasPressedThisFrame || Keyboard.current.numpad0Key.wasPressedThisFrame) return true; break;
+                    case 1: if (Keyboard.current.digit1Key.wasPressedThisFrame || Keyboard.current.numpad1Key.wasPressedThisFrame) return true; break;
+                    case 2: if (Keyboard.current.digit2Key.wasPressedThisFrame || Keyboard.current.numpad2Key.wasPressedThisFrame) return true; break;
+                    case 3: if (Keyboard.current.digit3Key.wasPressedThisFrame || Keyboard.current.numpad3Key.wasPressedThisFrame) return true; break;
+                    case 4: if (Keyboard.current.digit4Key.wasPressedThisFrame || Keyboard.current.numpad4Key.wasPressedThisFrame) return true; break;
+                    case 5: if (Keyboard.current.digit5Key.wasPressedThisFrame || Keyboard.current.numpad5Key.wasPressedThisFrame) return true; break;
+                    case 6: if (Keyboard.current.digit6Key.wasPressedThisFrame || Keyboard.current.numpad6Key.wasPressedThisFrame) return true; break;
+                    case 7: if (Keyboard.current.digit7Key.wasPressedThisFrame || Keyboard.current.numpad7Key.wasPressedThisFrame) return true; break;
+                    case 8: if (Keyboard.current.digit8Key.wasPressedThisFrame || Keyboard.current.numpad8Key.wasPressedThisFrame) return true; break;
+                    case 9: if (Keyboard.current.digit9Key.wasPressedThisFrame || Keyboard.current.numpad9Key.wasPressedThisFrame) return true; break;
+                }
+            }
+#endif
+            switch (digit)
+            {
+                case 0: return Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0);
+                case 1: return Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
+                case 2: return Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2);
+                case 3: return Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3);
+                case 4: return Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4);
+                case 5: return Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5);
+                case 6: return Input.GetKeyDown(KeyCode.Alpha6) || Input.GetKeyDown(KeyCode.Keypad6);
+                case 7: return Input.GetKeyDown(KeyCode.Alpha7) || Input.GetKeyDown(KeyCode.Keypad7);
+                case 8: return Input.GetKeyDown(KeyCode.Alpha8) || Input.GetKeyDown(KeyCode.Keypad8);
+                case 9: return Input.GetKeyDown(KeyCode.Alpha9) || Input.GetKeyDown(KeyCode.Keypad9);
+                default: return false;
+            }
+        }
+
+        private void ShowToast(string message)
+        {
+            Debug.Log($"<color=lime>{message}</color>");
+            if (toastText == null || toastGroup == null) return;
+            toastText.text = message;
+            if (toastCoroutine != null) StopCoroutine(toastCoroutine);
+            toastCoroutine = StartCoroutine(ToastRoutine());
+        }
+
+        private IEnumerator ToastRoutine()
+        {
+            toastGroup.alpha = 1f;
+            yield return new WaitForSecondsRealtime(2.8f);
+            float t = 0f;
+            while (t < 0.45f)
+            {
+                t += Time.unscaledDeltaTime;
+                toastGroup.alpha = Mathf.Lerp(1f, 0f, t / 0.45f);
+                yield return null;
+            }
+            toastGroup.alpha = 0f;
+        }
+
+        private void BuildToastUI()
+        {
+            GameObject cObj = new GameObject("GodKeys_Toast_Canvas");
+            cObj.transform.SetParent(transform, false);
+            toastCanvas = cObj.AddComponent<Canvas>();
+            toastCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            toastCanvas.sortingOrder = 1100;
+
+            CanvasScaler scaler = cObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            GameObject box = new GameObject("ToastBox", typeof(RectTransform));
+            box.transform.SetParent(cObj.transform, false);
+            toastGroup = box.AddComponent<CanvasGroup>();
+            toastGroup.alpha = 0f;
+            toastGroup.interactable = false;
+            toastGroup.blocksRaycasts = false;
+
+            Image bg = box.AddComponent<Image>();
+            bg.color = new Color(0.05f, 0.06f, 0.10f, 0.90f);
+            bg.raycastTarget = false;
+            Outline ol = box.AddComponent<Outline>();
+            ol.effectColor = new Color(0.92f, 0.78f, 0.42f, 0.78f);
+            ol.effectDistance = new Vector2(2f, -2f);
+
+            RectTransform rt = box.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -24f);
+            rt.sizeDelta = new Vector2(820f, 48f);
+
+            GameObject lblObj = new GameObject("Label", typeof(RectTransform));
+            lblObj.transform.SetParent(box.transform, false);
+            toastText = lblObj.AddComponent<Text>();
+            toastText.font = LoadChineseFriendlyFont();
+            toastText.fontSize = 20;
+            toastText.fontStyle = FontStyle.Bold;
+            toastText.color = new Color(1.0f, 0.92f, 0.62f, 1f);
+            toastText.alignment = TextAnchor.MiddleCenter;
+            toastText.raycastTarget = false;
+
+            RectTransform lrt = lblObj.GetComponent<RectTransform>();
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(18f, 0f);
+            lrt.offsetMax = new Vector2(-18f, 0f);
+        }
+
+        private static Font LoadChineseFriendlyFont()
+        {
+            try
+            {
+                Font osFont = Font.CreateDynamicFontFromOSFont(
+                    new[] { "Microsoft JhengHei", "Microsoft YaHei", "PingFang TC", "Noto Sans TC", "Arial" },
+                    20);
+                if (osFont != null) return osFont;
+            }
+            catch { }
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+    }
+}

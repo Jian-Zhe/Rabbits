@@ -1,0 +1,11 @@
+Model Information:
+* title:	carrot
+* source:	https://sketchfab.com/3d-models/carrot-32b1e42427e543ccbdc38e6ad80bb99e
+* author:	cloud w (https://sketchfab.com/cloudw)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "carrot" (https://sketchfab.com/3d-models/carrot-32b1e42427e543ccbdc38e6ad80bb99e) by cloud w (https://sketchfab.com/cloudw) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

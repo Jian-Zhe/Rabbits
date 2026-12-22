@@ -72,32 +72,32 @@ public class GamePortal : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!IsValidPlayer(other, out PlayerCubeMovement player)) return;
+        if (!IsValidPlayer(other, out Transform playerRoot, out PlayerCubeMovement l1Player, out MiniProject.Player.PlayerController l2Player)) return;
 
         currentStandTimer = 0f;
         hasTriggeredWhileStanding = false;
 
         if (standDuration <= 0f)
         {
-            TryTeleport(other, player);
+            TryTeleport(other, playerRoot, l1Player, l2Player);
         }
     }
 
     private void OnTriggerStay(Collider other)
     {
         if (hasTriggeredWhileStanding) return;
-        if (!IsValidPlayer(other, out PlayerCubeMovement player)) return;
+        if (!IsValidPlayer(other, out Transform playerRoot, out PlayerCubeMovement l1Player, out MiniProject.Player.PlayerController l2Player)) return;
 
         if (standDuration <= 0f)
         {
-            TryTeleport(other, player);
+            TryTeleport(other, playerRoot, l1Player, l2Player);
             return;
         }
 
         currentStandTimer += Time.deltaTime;
         if (currentStandTimer >= standDuration)
         {
-            TryTeleport(other, player);
+            TryTeleport(other, playerRoot, l1Player, l2Player);
         }
     }
 
@@ -108,27 +108,51 @@ public class GamePortal : MonoBehaviour
             suppressedPlayerCollider = null;
         }
 
-        if (!other.isTrigger && other.GetComponentInParent<PlayerCubeMovement>() != null)
+        if (!other.isTrigger &&
+            (other.GetComponentInParent<PlayerCubeMovement>() != null ||
+             other.GetComponentInParent<MiniProject.Player.PlayerController>() != null))
         {
             currentStandTimer = 0f;
             hasTriggeredWhileStanding = false;
         }
     }
 
-    private bool IsValidPlayer(Collider other, out PlayerCubeMovement player)
+    private bool IsValidPlayer(
+        Collider other,
+        out Transform playerRoot,
+        out PlayerCubeMovement l1Player,
+        out MiniProject.Player.PlayerController l2Player)
     {
-        player = null;
+        playerRoot = null;
+        l1Player = null;
+        l2Player = null;
+
         // 忽略像 AttackHitbox 這類的 Trigger，只認玩家本體 Collider
         if (other.isTrigger) return false;
 
-        player = other.GetComponentInParent<PlayerCubeMovement>();
-        if (player == null) return false;
+        l1Player = other.GetComponentInParent<PlayerCubeMovement>();
+        if (l1Player != null)
+        {
+            playerRoot = l1Player.transform;
+        }
+        else
+        {
+            l2Player = other.GetComponentInParent<MiniProject.Player.PlayerController>();
+            if (l2Player != null)
+                playerRoot = l2Player.transform;
+        }
+
+        if (playerRoot == null) return false;
         if (other == suppressedPlayerCollider) return false;
         if (Time.time < nextGlobalTeleportTime) return false;
         return true;
     }
 
-    private void TryTeleport(Collider playerCollider, PlayerCubeMovement player)
+    private void TryTeleport(
+        Collider playerCollider,
+        Transform playerRoot,
+        PlayerCubeMovement l1Player,
+        MiniProject.Player.PlayerController l2Player)
     {
         if (portalMode == PortalMode.SameLevel)
         {
@@ -147,7 +171,10 @@ public class GamePortal : MonoBehaviour
                 targetPortal.SuppressUntilExit(playerCollider);
             }
 
-            TeleportPlayerInScene(player);
+            if (l1Player != null)
+                TeleportPlayerInScene(l1Player);
+            else if (l2Player != null)
+                l2Player.Teleport(destination.position, matchDestinationRotation ? Quaternion.Euler(0f, destination.eulerAngles.y, 0f) : l2Player.transform.rotation);
         }
         else if (portalMode == PortalMode.LoadScene)
         {
@@ -162,12 +189,17 @@ public class GamePortal : MonoBehaviour
 
             if (teleportSfx != null)
             {
-                AudioSource.PlayClipAtPoint(teleportSfx, player.transform.position);
+                AudioSource.PlayClipAtPoint(teleportSfx, playerRoot.position);
             }
 
             if (targetSceneName == "SampleScene")
             {
                 MiniProject.GameFlow.GameFlowManager.SkipMainMenuOnNextSceneLoad();
+            }
+            else if (targetSceneName == "AltarSanctuary")
+            {
+                MiniProject.GameFlow.GameProgressState.NextAltarVisitStage = MiniProject.GameFlow.AltarVisitStage.Act1_TailOnly;
+                MiniProject.GameFlow.GameProgressState.HasExplicitAltarVisitStage = true;
             }
 
             SceneManager.LoadScene(targetSceneName);
@@ -218,6 +250,9 @@ public class GamePortal : MonoBehaviour
     {
         suppressedPlayerCollider = playerCollider;
     }
+    public bool IsLoadSceneMode => portalMode == PortalMode.LoadScene;
+    public string TargetSceneName => targetSceneName;
+
     public void ConfigureLoadScene(string sceneName)
     {
         portalMode = PortalMode.LoadScene;

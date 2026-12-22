@@ -17,7 +17,7 @@ namespace MiniProject.EditorTools
         private const string WalkClipPath = "Assets/Level1/Audio/フローリングの上を歩く2.mp3";
         private const string RunClipPath = "Assets/Level1/Audio/畳の上を走る.mp3";
         private const string SlowClipPath = "Assets/Level1/Audio/雨で濡れた道路を歩く.mp3";
-        private const string JumpClipPath = "Assets/Level1/Audio/Jump2.mp3";
+        private const string JumpClipPath = "Assets/Audio/jump.wav";
         private const string DashClipPath = "Assets/Level1/Audio/高速移動.mp3";
 
         [MenuItem("Tools/Project/Organize Folders And Sync Level2 Audio")]
@@ -94,7 +94,7 @@ namespace MiniProject.EditorTools
             {
                 CharacterVfxSfxController vfx = pc.GetComponent<CharacterVfxSfxController>();
                 if (vfx == null) vfx = pc.gameObject.AddComponent<CharacterVfxSfxController>();
-                vfx.ConfigureSyncedAudio(walkClip, runClip, jumpClip, enableLandSfx: false);
+                vfx.ConfigureSyncedAudio(walkClip, runClip, jumpClip, enableLandSfx: true, enableJumpSfx: false);
                 EditorUtility.SetDirty(vfx);
             }
             EditorSceneManager.MarkSceneDirty(scene);

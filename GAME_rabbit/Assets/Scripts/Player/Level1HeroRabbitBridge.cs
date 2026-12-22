@@ -12,16 +12,22 @@ namespace MiniProject.Player
         [SerializeField] private Transform rabbitVisualRoot;
         [SerializeField] private Animator rabbitAnimator;
         [SerializeField] private float walkThreshold = 0.25f;
+        [SerializeField] private float walkSpeedRef = 6.0f;
         [SerializeField] private float sprintThreshold = 7.2f;
         [SerializeField] private float groundCheckExtra = 0.16f;
+        [SerializeField] private float animBlendDampTime = 0.11f;
 
         private Rigidbody rb;
         private CapsuleCollider capsuleCol;
         private bool wasGrounded = true;
         private float smoothedSpeed;
         private float currentPitchTilt;
+        private float currentBank;
 
         private static readonly int HashSpeed = Animator.StringToHash("Speed");
+        private static readonly int HashMoveX = Animator.StringToHash("MoveX");
+        private static readonly int HashMoveY = Animator.StringToHash("MoveY");
+        private static readonly int HashVerticalVelocity = Animator.StringToHash("VerticalVelocity");
         private static readonly int HashIsGrounded = Animator.StringToHash("IsGrounded");
         private static readonly int HashIsSprinting = Animator.StringToHash("IsSprinting");
         private static readonly int HashJump = Animator.StringToHash("Jump");
@@ -46,6 +52,10 @@ namespace MiniProject.Player
             {
                 rabbitAnimator = rabbitVisualRoot.GetComponentInChildren<Animator>(true);
             }
+            if (GetComponent<HeroRabbitTailMorphController>() == null)
+            {
+                gameObject.AddComponent<HeroRabbitTailMorphController>();
+            }
         }
 
         private void Update()
@@ -53,15 +63,24 @@ namespace MiniProject.Player
             if (rb == null || rabbitAnimator == null || rabbitAnimator.runtimeAnimatorController == null)
                 return;
 
+            float dt = Time.deltaTime;
             Vector3 vel = rb.linearVelocity;
-            float horizSpeed = new Vector2(vel.x, vel.z).magnitude;
-            smoothedSpeed = Mathf.Lerp(smoothedSpeed, horizSpeed, Time.deltaTime * 14f);
+            Vector3 horizVel = new Vector3(vel.x, 0f, vel.z);
+            float horizSpeed = horizVel.magnitude;
+            smoothedSpeed = Mathf.Lerp(smoothedSpeed, horizSpeed, 1f - Mathf.Exp(-dt * 12f));
+
+            float denom = Mathf.Max(0.1f, walkSpeedRef);
+            float moveX = horizSpeed > walkThreshold ? Mathf.Clamp(Vector3.Dot(horizVel, transform.right) / denom, -1.6f, 1.6f) : 0f;
+            float moveY = horizSpeed > walkThreshold ? Mathf.Clamp(Vector3.Dot(horizVel, transform.forward) / denom, -1.2f, 1.6f) : 0f;
 
             bool isGrounded = CheckGrounded();
             bool justJumped = wasGrounded && !isGrounded && vel.y > 1.2f;
             wasGrounded = isGrounded;
 
-            rabbitAnimator.SetFloat(HashSpeed, smoothedSpeed > walkThreshold ? smoothedSpeed : 0f);
+            rabbitAnimator.SetFloat(HashSpeed, smoothedSpeed > walkThreshold ? smoothedSpeed : 0f, animBlendDampTime, dt);
+            rabbitAnimator.SetFloat(HashMoveX, moveX, animBlendDampTime, dt);
+            rabbitAnimator.SetFloat(HashMoveY, moveY, animBlendDampTime, dt);
+            rabbitAnimator.SetFloat(HashVerticalVelocity, vel.y, 0.06f, dt);
             rabbitAnimator.SetBool(HashIsGrounded, isGrounded);
             rabbitAnimator.SetBool(HashIsSprinting, smoothedSpeed >= sprintThreshold);
 
@@ -74,8 +93,11 @@ namespace MiniProject.Player
             if (rabbitVisualRoot != null)
             {
                 float targetPitch = isGrounded ? 0f : Mathf.Clamp(-vel.y * 1.5f, -12f, 12f);
-                currentPitchTilt = Mathf.Lerp(currentPitchTilt, targetPitch, Time.deltaTime * 10f);
-                rabbitVisualRoot.localRotation = Quaternion.Euler(currentPitchTilt, 0f, 0f);
+                float targetBank = Mathf.Clamp(-moveX * 5.5f, -6f, 6f);
+                float rotSmooth = 1f - Mathf.Exp(-dt * 10f);
+                currentPitchTilt = Mathf.Lerp(currentPitchTilt, targetPitch, rotSmooth);
+                currentBank = Mathf.Lerp(currentBank, targetBank, rotSmooth);
+                rabbitVisualRoot.localRotation = Quaternion.Euler(currentPitchTilt, 0f, currentBank);
             }
         }
 

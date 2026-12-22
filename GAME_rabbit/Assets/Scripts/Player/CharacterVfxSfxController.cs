@@ -20,9 +20,10 @@ namespace MiniProject.Player
         [Range(0f, 5f)] [SerializeField] private float walkVolume = 0.50f;
         [Range(0f, 5f)] [SerializeField] private float runVolume = 0.72f;
         [SerializeField] private float runPitchFallback = 1.35f;
-        [Range(0f, 5f)] [SerializeField] private float jumpVolume = 0.75f;
-        [SerializeField] private bool playLandingSfx = false;
-        [Range(0f, 5f)] [SerializeField] private float landVolume = 0.35f;
+        [SerializeField] private bool playJumpSfx = false;
+        [Range(0f, 5f)] [SerializeField] private float jumpVolume = 0.42f;
+        [SerializeField] private bool playLandingSfx = true;
+        [Range(0f, 5f)] [SerializeField] private float landVolume = 0.42f;
         [SerializeField] private float walkDustInterval = 0.38f;
         [SerializeField] private float sprintDustInterval = 0.24f;
 
@@ -43,13 +44,14 @@ namespace MiniProject.Player
         private float peakFallSpeed;
         private float airborneStartY;
 
-        public void ConfigureSyncedAudio(AudioClip walk, AudioClip run, AudioClip jump, bool enableLandSfx = false)
+        public void ConfigureSyncedAudio(AudioClip walk, AudioClip run, AudioClip land = null, bool enableLandSfx = true, bool enableJumpSfx = false)
         {
             walkAudioClip = walk;
             runAudioClip = run;
-            jumpClip = jump;
-            playLandingSfx = enableLandSfx;
-            if (!enableLandSfx) landClip = null;
+            playJumpSfx = enableJumpSfx;
+            jumpClip = enableJumpSfx ? land : null;
+            playLandingSfx = enableLandSfx && land != null;
+            landClip = enableLandSfx ? land : null;
         }
 
         private void Awake()
@@ -90,15 +92,11 @@ namespace MiniProject.Player
                 movementAudioSource = audioHost.AddComponent<AudioSource>();
             }
 
-            Configure3DFootAudio(sfxSource, loop: false);
-            Configure3DFootAudio(movementAudioSource, loop: true);
-
-            // Fallbacks only if scene inspector slots were left empty
-            if (jumpClip == null) jumpClip = Resources.Load<AudioClip>("SFX/SFX_Jump_Whoosh");
-            if (walkAudioClip == null) walkAudioClip = Resources.Load<AudioClip>("SFX/SFX_Footstep_Stone");
+            Configure3DFootAudio(sfxSource, loop: false, bypassReverb: true);
+            Configure3DFootAudio(movementAudioSource, loop: true, bypassReverb: false);
         }
 
-        private static void Configure3DFootAudio(AudioSource src, bool loop)
+        private static void Configure3DFootAudio(AudioSource src, bool loop, bool bypassReverb)
         {
             src.playOnAwake = false;
             src.loop = loop;
@@ -108,8 +106,8 @@ namespace MiniProject.Player
             src.maxDistance = 18f;
             src.spread = 22f;
             src.dopplerLevel = 0f;
-            src.bypassReverbZones = false;
-            src.reverbZoneMix = 1.0f;
+            src.bypassReverbZones = bypassReverb;
+            src.reverbZoneMix = bypassReverb ? 0f : 1.0f;
         }
 
         private void EnsureParticleSystems()
@@ -123,13 +121,13 @@ namespace MiniProject.Player
                 runDustParticles = CreateCharacterParticleSystem(
                     "RunDust_Particles",
                     footLocalPos,
-                    startLifetime: new ParticleSystem.MinMaxCurve(0.35f, 0.65f),
-                    startSpeed: new ParticleSystem.MinMaxCurve(0.35f, 0.95f),
-                    startSize: new ParticleSystem.MinMaxCurve(0.08f, 0.20f),
-                    startColor: new Color(0.76f, 0.78f, 0.84f, 0.55f),
+                    startLifetime: new ParticleSystem.MinMaxCurve(0.24f, 0.46f),
+                    startSpeed: new ParticleSystem.MinMaxCurve(0.25f, 0.65f),
+                    startSize: new ParticleSystem.MinMaxCurve(0.020f, 0.052f),
+                    startColor: new Color(0.80f, 0.82f, 0.86f, 0.45f),
                     shapeType: ParticleSystemShapeType.Circle,
-                    shapeRadius: 0.22f,
-                    gravityMod: -0.08f,
+                    shapeRadius: 0.16f,
+                    gravityMod: -0.05f,
                     shapeRotX: -90f);
             }
 
@@ -138,13 +136,13 @@ namespace MiniProject.Player
                 jumpBurstParticles = CreateCharacterParticleSystem(
                     "JumpBurst_Particles",
                     footLocalPos,
-                    startLifetime: new ParticleSystem.MinMaxCurve(0.40f, 0.75f),
-                    startSpeed: new ParticleSystem.MinMaxCurve(1.1f, 2.2f),
-                    startSize: new ParticleSystem.MinMaxCurve(0.06f, 0.16f),
-                    startColor: new Color(0.68f, 0.88f, 1.0f, 0.78f),
+                    startLifetime: new ParticleSystem.MinMaxCurve(0.24f, 0.44f),
+                    startSpeed: new ParticleSystem.MinMaxCurve(0.55f, 1.25f),
+                    startSize: new ParticleSystem.MinMaxCurve(0.014f, 0.036f),
+                    startColor: new Color(0.84f, 0.94f, 1.0f, 0.58f),
                     shapeType: ParticleSystemShapeType.Cone,
-                    shapeRadius: 0.26f,
-                    gravityMod: -0.15f,
+                    shapeRadius: 0.14f,
+                    gravityMod: -0.08f,
                     shapeRotX: -90f);
             }
 
@@ -153,13 +151,13 @@ namespace MiniProject.Player
                 landShockParticles = CreateCharacterParticleSystem(
                     "LandShock_Particles",
                     footLocalPos,
-                    startLifetime: new ParticleSystem.MinMaxCurve(0.35f, 0.60f),
-                    startSpeed: new ParticleSystem.MinMaxCurve(1.4f, 2.8f),
-                    startSize: new ParticleSystem.MinMaxCurve(0.10f, 0.24f),
-                    startColor: new Color(0.82f, 0.80f, 0.76f, 0.68f),
+                    startLifetime: new ParticleSystem.MinMaxCurve(0.22f, 0.42f),
+                    startSpeed: new ParticleSystem.MinMaxCurve(0.65f, 1.45f),
+                    startSize: new ParticleSystem.MinMaxCurve(0.015f, 0.042f),
+                    startColor: new Color(0.86f, 0.85f, 0.82f, 0.52f),
                     shapeType: ParticleSystemShapeType.Circle,
-                    shapeRadius: 0.18f,
-                    gravityMod: 0.15f,
+                    shapeRadius: 0.14f,
+                    gravityMod: 0.08f,
                     shapeRotX: 90f);
             }
         }
@@ -191,16 +189,16 @@ namespace MiniProject.Player
 
             bool effectivelyGrounded = !justJumped && IsOnFloorOrStairs(isGrounded);
 
-            // Real landing detection: ONLY after an actual jump or genuine high drop (> 2.6m) — NEVER while walking!
+            // Real landing detection: ONLY after an actual jump or genuine drop (> 1.8m) — NEVER while walking!
             if (!wasEffectivelyGrounded && effectivelyGrounded)
             {
                 float dropHeight = airborneStartY - transform.position.y;
-                bool realJumpLand = jumpedWhileAirborne && airborneTime > 0.22f;
-                bool realHighDrop = !jumpedWhileAirborne && dropHeight > 2.6f && peakFallSpeed > 9.5f && airborneTime > 0.42f;
+                bool realJumpLand = jumpedWhileAirborne && airborneTime > 0.12f;
+                bool realHighDrop = !jumpedWhileAirborne && dropHeight > 1.8f && peakFallSpeed > 7.5f && airborneTime > 0.32f;
 
                 if (realJumpLand || realHighDrop)
                 {
-                    float strength = Mathf.Clamp01((peakFallSpeed - 3.0f) / 9.5f);
+                    float strength = Mathf.Clamp01((peakFallSpeed - 2.5f) / 9.0f);
                     PlayLandEffects(strength);
                 }
                 jumpedWhileAirborne = false;
@@ -308,10 +306,10 @@ namespace MiniProject.Player
         {
             if (jumpBurstParticles != null)
             {
-                jumpBurstParticles.Emit(18);
+                jumpBurstParticles.Emit(16);
             }
 
-            if (sfxSource != null && jumpClip != null)
+            if (playJumpSfx && sfxSource != null && jumpClip != null)
             {
                 sfxSource.pitch = 1.0f;
                 sfxSource.PlayOneShot(jumpClip, jumpVolume);
@@ -322,15 +320,15 @@ namespace MiniProject.Player
         {
             if (landShockParticles != null)
             {
-                int count = Mathf.RoundToInt(Mathf.Lerp(12f, 24f, impactStrength));
+                int count = Mathf.RoundToInt(Mathf.Lerp(10f, 18f, impactStrength));
                 landShockParticles.Emit(count);
             }
 
-            // Disabled by default (matching Level 1) so walking/hopping never produces loud noisy landing thuds!
-            if (playLandingSfx && sfxSource != null && landClip != null)
+            AudioClip resolvedLand = landClip != null ? landClip : jumpClip;
+            if (playLandingSfx && sfxSource != null && resolvedLand != null)
             {
-                sfxSource.pitch = Mathf.Lerp(1.02f, 0.88f, impactStrength);
-                sfxSource.PlayOneShot(landClip, landVolume * Mathf.Lerp(0.6f, 1.0f, impactStrength));
+                sfxSource.pitch = 1.0f;
+                sfxSource.PlayOneShot(resolvedLand, landVolume);
             }
         }
 
@@ -400,7 +398,7 @@ namespace MiniProject.Player
         {
             if (sharedSoftParticleMat != null) return;
 
-            int sz = 64;
+            int sz = 128;
             softCircleTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
             float half = sz * 0.5f;
             for (int y = 0; y < sz; y++)
@@ -411,7 +409,7 @@ namespace MiniProject.Player
                     float dy = (y + 0.5f - half) / half;
                     float d = Mathf.Sqrt(dx * dx + dy * dy);
                     float a = Mathf.Clamp01(1f - d);
-                    a = a * a;
+                    a = Mathf.Pow(a, 2.8f);
                     softCircleTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
                 }
             }
