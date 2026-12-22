@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using MiniProject.GameFlow;
 
 namespace MiniProject.Player
@@ -39,17 +40,29 @@ namespace MiniProject.Player
 
         public float CurrentTailLength01 => currentTailLength01;
 
+        private float ResolveDesiredTailLength01()
+        {
+            if (s_liveOverrideTailLength01.HasValue)
+                return s_liveOverrideTailLength01.Value;
+
+            // In Rabbit Kingdom, all rabbits remain long-tailed until Level 2 is cleared!
+            if (SceneManager.GetActiveScene().name == "RabbitKingdom_Night" && !GameProgressState.Level2Cleared)
+                return 1.0f;
+
+            return GameProgressState.TailLength01;
+        }
+
         private void Awake()
         {
             ResolveReferences();
-            currentTailLength01 = s_liveOverrideTailLength01 ?? GameProgressState.TailLength01;
+            currentTailLength01 = ResolveDesiredTailLength01();
             ApplyMorphImmediate(currentTailLength01);
         }
 
         private void OnEnable()
         {
             ResolveReferences();
-            currentTailLength01 = s_liveOverrideTailLength01 ?? GameProgressState.TailLength01;
+            currentTailLength01 = ResolveDesiredTailLength01();
             ApplyMorphImmediate(currentTailLength01);
         }
 
@@ -84,7 +97,7 @@ namespace MiniProject.Player
                 if (skinnedMesh == null) return;
             }
 
-            float target = s_liveOverrideTailLength01 ?? GameProgressState.TailLength01;
+            float target = ResolveDesiredTailLength01();
             float t = 1f - Mathf.Exp(-Time.unscaledDeltaTime * smoothSpeed);
             currentTailLength01 = Mathf.Lerp(currentTailLength01, target, t);
             ApplyMorphImmediate(currentTailLength01);

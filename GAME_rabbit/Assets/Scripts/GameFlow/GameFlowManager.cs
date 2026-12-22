@@ -616,13 +616,11 @@ namespace MiniProject.GameFlow
 
         public void OnStartGameButtonClicked()
         {
-            if (GameProgressState.TailSetToShort)
-            {
-                CleanupBeforeSceneReload();
-                SceneManager.LoadScene("RabbitKingdom_Night");
-                return;
-            }
-            BeginNewGameFlow(showAct2IntroBeforeLevel1);
+            // Both before Level 1 (spawns on SE Small Island -> sail boat to central portal -> Level1_Main)
+            // and before Level 2 (TailSetToShort == true, spawns on Central Island -> portal -> SampleScene Level 2-1)
+            // begin in RabbitKingdom_Night!
+            CleanupBeforeSceneReload();
+            SceneManager.LoadScene("RabbitKingdom_Night");
         }
 
         private void ShowKingNotReadyPopup()
@@ -1108,33 +1106,7 @@ namespace MiniProject.GameFlow
                 brokenWorldClip: brokenWorldClip,
                 onComplete: () =>
                 {
-                    StoryPage[] breakLoopPages = new[]
-                    {
-                        new StoryPage(
-                            "HIDDEN ENDING · 裂縫之外",
-                            "世界應聲碎裂",
-                            "你循著高牆縫隙間若有似無的漏風聲縱身躍出——\n\n" +
-                            "穿過無盡墜落後回望，原本看似堅不可摧的石牆與傳送門爬滿裂縫，應聲化作漫天玻璃碎片。\n" +
-                            "整個地城與浮空平台，都在你眼前徹底崩解、墜入寂靜的虛無。",
-                            emphasizeHeadline: false),
-                        new StoryPage(
-                            "HIDDEN ENDING · 循環終結",
-                            "被破壞的時間循環",
-                            "「……你竟然從牆壁的縫隙跳出去了？」\n\n" +
-                            "黑暗深處傳來老國王錯愕而顫抖的回音。\n" +
-                            "「原本應該一次次重演的誕生、成長、衰老與輪迴，在這一刻被你親手扯斷了。\n" +
-                            "時間循環已被徹底破壞——這個虛擬的世界，再也無法重啟。」",
-                            emphasizeHeadline: true),
-                        new StoryPage(
-                            "HIDDEN ENDING · 靜止的彼岸",
-                            "逃離輪迴的兔子",
-                            "漏風的呼嘯聲漸漸停息，白霧與時鐘也隨之靜止。\n\n" +
-                            "沒有下一次重來，也沒有註定好的終點；\n" +
-                            "在碎裂的邊界之外，你終於走出了那場永無止盡的循環。",
-                            emphasizeHeadline: false)
-                    };
-
-                    OpenStorySequence(breakLoopPages, canSkip: false, onComplete: null, isEndingSequence: true);
+                    OpenStorySequence(StoryContentData.HiddenBreakLoopPages, canSkip: false, onComplete: null, isEndingSequence: true);
                 },
                 initialVerticalVelocity: launchVy);
         }
@@ -1388,6 +1360,21 @@ namespace MiniProject.GameFlow
             }
             if (portalPuzzle != null) portalPuzzle.PuzzleEnabled = true;
             GodTeleportToSolutionPlatform(alignView: true, movePosition: true);
+        }
+
+        public void GodUnlockLevel2VoidForFinalJump()
+        {
+            if (resolvedRole != SceneRole.Level2InfiniteStairs) return;
+            Time.timeScale = 1f;
+            HideAllPanels();
+            currentState = GameState.PlayingLevel2;
+            if (hudPanel != null) hudPanel.SetActive(true);
+            SetGameplayControlActive(true);
+
+            if (voidFinale != null)
+            {
+                voidFinale.UnlockVoid();
+            }
         }
 
         public void GodShowLevel2ClearScreenDirectly()
@@ -1936,11 +1923,6 @@ namespace MiniProject.GameFlow
             dotRT.anchorMax = new Vector2(0.5f, 0.5f);
             dotRT.sizeDelta = new Vector2(5f, 5f);
 
-            // 左上角極淡 ESC 提示（避免與右上角圓形小地圖重疊）
-            CreateText("EscSubtleHint", hudPanel.transform, "ESC", 16, FontStyle.Normal,
-                new Color(1f, 1f, 1f, 0.32f), TextAnchor.MiddleLeft,
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -30f), new Vector2(80f, 26f));
-
             hudPanel.SetActive(false);
         }
 
@@ -2344,12 +2326,12 @@ namespace MiniProject.GameFlow
 
             ConfigureAutoHeightVerticalLayout(box, 52, 42, 40, 20f);
 
-            CreateLayoutText("KingNoticeTitle", box.transform, "以 國 王 角 色 遊 玩", 32, FontStyle.Bold,
+            CreateLayoutText("KingNoticeTitle", box.transform, StoryContentData.KingModeNotReadyTitle, 32, FontStyle.Bold,
                 new Color(1.0f, 0.91f, 0.62f, 1f), TextAnchor.MiddleCenter, 1.2f);
 
             CreateLayoutDivider("KingNoticeDiv", box.transform, 380f, new Color(0.92f, 0.78f, 0.42f, 0.42f));
 
-            CreateLayoutText("KingNoticeBody", box.transform, "此 模 式 尚 未 開 放", 26, FontStyle.Bold,
+            CreateLayoutText("KingNoticeBody", box.transform, StoryContentData.KingModeNotReadyBody, 26, FontStyle.Bold,
                 new Color(0.92f, 0.94f, 0.98f, 1f), TextAnchor.MiddleCenter, 1.35f);
 
             CreateLayoutSpacer(box.transform, 6f);

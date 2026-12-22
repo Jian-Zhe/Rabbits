@@ -23,7 +23,7 @@ namespace MiniProject.UI
     /// </summary>
     public class GameMinimapController : MonoBehaviour
     {
-        private enum MarkerKind { Portal, Boss, Npc, Hint, Carrot }
+        private enum MarkerKind { Portal, Boss, Npc, Hint, Carrot, Boat }
 
         private struct TrackedMarker
         {
@@ -383,7 +383,7 @@ namespace MiniProject.UI
             if (Time.timeScale <= 0f) return true;
             if (UnifiedLevelUiManager.IsOverlayOpen) return true;
             if (AltarSanctuaryController.IsUiOpen) return true;
-            if (VillageDialogueManager.IsDialogueOpen) return true;
+            if (VillageDialogueManager.IsDialogueOpen || AncientBookInteractable.IsBookOpen) return true;
 
             if (cachedFlow == null)
                 cachedFlow = FindAnyObjectByType<GameFlowManager>();
@@ -427,6 +427,11 @@ namespace MiniProject.UI
             {
                 if (npc != null && npc.gameObject.activeInHierarchy && seen.Add(npc.transform))
                     desired.Add((npc.transform, MarkerKind.Npc));
+            }
+            foreach (var boat in FindObjectsByType<VillageBoatController>(FindObjectsInactive.Exclude))
+            {
+                if (boat != null && boat.gameObject.activeInHierarchy && seen.Add(boat.transform))
+                    desired.Add((boat.transform, MarkerKind.Boat));
             }
 
             // 投影提示神殿（TheImpossible_Hint、TheImpossible_Triangle 等）以獨立紫羅蘭色標示
@@ -503,6 +508,12 @@ namespace MiniProject.UI
                         ? new Color(1.0f, 0.90f, 0.32f, 1.0f)
                         : new Color(1.0f, 0.50f, 0.10f, 0.98f); // 鮮明胡蘿蔔橘
                     rt.sizeDelta = new Vector2(10f, 10f);
+                }
+                else if (item.k == MarkerKind.Boat)
+                {
+                    img.sprite = diamondSprite;
+                    img.color = new Color(0.55f, 0.96f, 0.80f, 0.96f); // 清爽海藍綠：可操控小船
+                    rt.sizeDelta = new Vector2(14f, 14f);
                 }
                 else
                 {

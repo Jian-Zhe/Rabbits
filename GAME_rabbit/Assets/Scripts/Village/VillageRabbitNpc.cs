@@ -6,7 +6,8 @@ namespace MiniProject.Village
     {
         RoadsidePatrol,
         ChattingPair,
-        IdleLookAround
+        IdleLookAround,
+        SickRest
     }
 
     /// <summary>
@@ -79,7 +80,22 @@ namespace MiniProject.Village
                 case VillageNpcBehavior.IdleLookAround:
                     UpdateIdleLook(t);
                     break;
+
+                case VillageNpcBehavior.SickRest:
+                    UpdateSickRest(t);
+                    break;
             }
+        }
+
+        private void UpdateSickRest(float t)
+        {
+            SetAnimSpeed(0f);
+            // Weak hunched posture with slow labored breathing and occasional subtle shiver
+            float breath = Mathf.Sin(t * 1.45f) * 0.032f;
+            float shiver = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 0.75f)), 8f) * Mathf.Sin(t * 28f) * 1.8f;
+            float droopPitch = 14f + Mathf.Sin(t * 1.45f) * 2.5f;
+            transform.rotation = baseRot * Quaternion.Euler(droopPitch, 0f, shiver);
+            transform.localScale = new Vector3(baseScale.x * (1f - breath * 0.35f), baseScale.y * (0.90f + breath), baseScale.z);
         }
 
         private void UpdatePatrol(float t)
@@ -154,7 +170,28 @@ namespace MiniProject.Village
         {
             if (cachedAnimator != null && cachedAnimator.runtimeAnimatorController != null)
             {
-                cachedAnimator.speed = spd;
+                bool hasSpeedParam = false;
+                var ps = cachedAnimator.parameters;
+                for (int i = 0; i < ps.Length; i++)
+                {
+                    if (ps[i].name == "Speed" && ps[i].type == AnimatorControllerParameterType.Float)
+                    {
+                        hasSpeedParam = true;
+                        break;
+                    }
+                }
+
+                if (hasSpeedParam)
+                {
+                    cachedAnimator.speed = 1f;
+                    cachedAnimator.SetFloat("Speed", spd * 2.5f);
+                    cachedAnimator.SetFloat("MoveY", spd);
+                    cachedAnimator.SetBool("IsGrounded", true);
+                }
+                else
+                {
+                    cachedAnimator.speed = spd;
+                }
             }
         }
     }

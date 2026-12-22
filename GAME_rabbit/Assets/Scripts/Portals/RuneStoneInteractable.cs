@@ -182,10 +182,11 @@ namespace MiniProject.Portals
             {
                 if (s_cachedFlowManager != null)
                 {
+                    StoryPage insc = StoryContentData.RuneStoneInscription;
                     s_cachedFlowManager.ShowRuneStoneInscription(
-                        s_bestHoveredStone.chapterTag,
-                        s_bestHoveredStone.inscriptionTitle,
-                        s_bestHoveredStone.inscriptionBody,
+                        insc.chapterTag,
+                        insc.title,
+                        insc.body,
                         onClosed: () => s_lastCloseTime = Time.unscaledTime);
                 }
             }

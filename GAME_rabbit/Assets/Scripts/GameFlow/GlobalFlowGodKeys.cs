@@ -7,21 +7,22 @@ using UnityEngine.InputSystem;
 #endif
 using MiniProject.Player;
 using MiniProject.UI;
+using MiniProject.Village;
 
 namespace MiniProject.GameFlow
 {
     /// <summary>
-    /// Global stage & transition test God Keys (keys 1-9, 0 — works in every scene & menu):
-    ///   1 : Level1_Main（若已在 Level1_Main 再按一次 1，瞬移到通往 BossArena 的傳送門前）
-    ///   2 : BossArena 出口傳送門前（走一步即可測試 BossArena → 創世祭壇）
-    ///   3 : AltarSanctuary 第一階段（尾巴長度設定 → 返回主畫面）
-    ///   4 : 主畫面（已設定短尾狀態，點「開始遊戲」可測試進入兔子王國）
-    ///   5 : RabbitKingdom_Night 兔子王國（若已在兔子王國再按一次 5，瞬移到往 Level 2-1 的廣場傳送門前）
-    ///   6 : Level 2-1 破碎傳送門（若已在 Level 2-1 再按一次 6，直接瞬移並對齊解答視角，左鍵即進入 Level 2-2）
-    ///   7 : Level 2-2 無限階梯（若已在 Level 2-2 再按一次 7，直接跳到通關畫面測試「前往創世祭壇」）
-    ///   8 : AltarSanctuary 第二階段（修改世界運行規則 → 返回主畫面解鎖國王選項）
-    ///   9 : 主畫面（已解鎖國王角色，可測試「以國王角色遊玩 → 此模式尚未開放」）
-    ///   0 : 重置全部進度（清除短尾與國王解鎖）並回到初始主畫面
+    /// Global stage & transition test God Keys (keys 1-9, 0 — EVERY key jumps directly to the final step before clearing!):
+    ///   0 : 重置進度並返回初始主畫面（點「開始遊戲」進入 Level 1 前兔子王國小島）
+    ///   1 : Level1_Main 出口傳送門前（走一步即進 BossArena）
+    ///   2 : BossArena 出口傳送門前（走一步即進創世祭壇 Act 1）
+    ///   3 : AltarSanctuary 第一階段（調短尾巴並走出拱門回主畫面）
+    ///   4 : 主畫面（已設定短尾狀態，點「開始遊戲」進入 Level 2 前兔子王國中央島）
+    ///   5 : RabbitKingdom_Night 中央廣場傳送門前（走一步即進下一關；已在王國時保留當前階段目標）
+    ///   6 : Level 2-1 破碎傳送門解答視角前（點左鍵即進 Level 2-2）
+    ///   7 : Level 2-2 無限階梯中央空洞已解鎖（跳下即觸發通關過場；再按一次 7 直達通關畫面）
+    ///   8 : AltarSanctuary 第二階段（掉落圓環在樹上 + 隱藏拱門）
+    ///   9 : 主畫面（已解鎖國王角色）
     /// </summary>
     public class GlobalFlowGodKeys : MonoBehaviour
     {
@@ -30,7 +31,9 @@ namespace MiniProject.GameFlow
             None,
             TeleportNearBossExitPortal,
             TeleportNearLevel1ExitPortal,
-            TeleportNearVillagePortal
+            TeleportNearVillagePortal,
+            AlignLevel2_1Portal,
+            UnlockLevel2_2FinalJump
         }
 
         private static GlobalFlowGodKeys instance;
@@ -104,13 +107,13 @@ namespace MiniProject.GameFlow
             string active = SceneManager.GetActiveScene().name;
             if (active == "Level1_Main")
             {
-                TeleportLevel1PlayerToScenePortal("BossArena", "[GodKey 1] 已瞬移至 Level 1 出口傳送門前（往 BossArena）");
+                TeleportLevel1PlayerToScenePortal("BossArena", "[GodKey 1] Level 1 出口傳送門前");
             }
             else
             {
                 PrepareTransition();
-                pendingAction = PendingPostLoadAction.None;
-                ShowToast("[GodKey 1] 載入 Level 1（再按一次 1 可瞬移至出口傳送門前）");
+                pendingAction = PendingPostLoadAction.TeleportNearLevel1ExitPortal;
+                ShowToast("[GodKey 1] Level 1 出口傳送門前");
                 SceneManager.LoadScene("Level1_Main");
             }
         }
@@ -161,8 +164,9 @@ namespace MiniProject.GameFlow
             else
             {
                 PrepareTransition();
-                pendingAction = PendingPostLoadAction.None;
-                ShowToast("[GodKey 5] 載入兔子王國（靠近兔子按 E 對話；再按一次 5 到往 Level 2-1 傳送門）");
+                GameProgressState.TailSetToShort = true;
+                pendingAction = PendingPostLoadAction.TeleportNearVillagePortal;
+                ShowToast("[GodKey 5] 兔子王國廣場傳送門前");
                 SceneManager.LoadScene("RabbitKingdom_Night");
             }
         }
@@ -176,15 +180,15 @@ namespace MiniProject.GameFlow
                 if (flow != null)
                 {
                     flow.GodAlignLevel1PortalForInstantTransition();
-                    ShowToast("[GodKey 6] 已對齊 Level 2-1 傳送門解答視角 — 點左鍵即可進 Level 2-2");
+                    ShowToast("[GodKey 6] Level 2-1 解答傳送門前");
                     return;
                 }
             }
 
             PrepareTransition();
-            pendingAction = PendingPostLoadAction.None;
+            pendingAction = PendingPostLoadAction.AlignLevel2_1Portal;
             GameFlowManager.SkipMainMenuOnNextSceneLoad();
-            ShowToast("[GodKey 6] 直接進入 Level 2-1（再按一次 6 可直接對齊解答傳送門）");
+            ShowToast("[GodKey 6] Level 2-1 解答傳送門前");
             SceneManager.LoadScene("SampleScene");
         }
 
@@ -197,14 +201,14 @@ namespace MiniProject.GameFlow
                 if (flow != null)
                 {
                     flow.GodShowLevel2ClearScreenDirectly();
-                    ShowToast("[GodKey 7] 已跳至 Level 2-2 通關畫面 — 點「前往創世祭壇」測試第二階段");
+                    ShowToast("[GodKey 7] Level 2-2 通關畫面");
                     return;
                 }
             }
 
             PrepareTransition();
-            pendingAction = PendingPostLoadAction.None;
-            ShowToast("[GodKey 7] 載入 Level 2-2 無限階梯（再按一次 7 直接跳至通關畫面）");
+            pendingAction = PendingPostLoadAction.UnlockLevel2_2FinalJump;
+            ShowToast("[GodKey 7] Level 2-2 中央空洞已解鎖（跳下即通關；再按 7 直達結算）");
             SceneManager.LoadScene("InfiniteStairsScene");
         }
 
@@ -280,6 +284,16 @@ namespace MiniProject.GameFlow
             {
                 TeleportPlayerNearVillagePortal();
             }
+            else if (act == PendingPostLoadAction.AlignLevel2_1Portal)
+            {
+                GameFlowManager flow = FindAnyObjectByType<GameFlowManager>();
+                if (flow != null) flow.GodAlignLevel1PortalForInstantTransition();
+            }
+            else if (act == PendingPostLoadAction.UnlockLevel2_2FinalJump)
+            {
+                GameFlowManager flow = FindAnyObjectByType<GameFlowManager>();
+                if (flow != null) flow.GodUnlockLevel2VoidForFinalJump();
+            }
         }
 
         private void TeleportLevel1PlayerToScenePortal(string expectedTargetScene, string toastMsg)
@@ -337,6 +351,7 @@ namespace MiniProject.GameFlow
 
         private void TeleportPlayerNearVillagePortal()
         {
+            AncientBookInteractable.ForceActivatePortalForGodKey();
             PlayerController pc = FindAnyObjectByType<PlayerController>();
             GameObject portal = GameObject.Find("RabbitKingdom_Portal_To_Level2_1");
             if (pc == null || portal == null) return;

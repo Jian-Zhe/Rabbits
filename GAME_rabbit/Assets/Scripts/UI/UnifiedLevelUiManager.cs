@@ -170,7 +170,7 @@ namespace MiniProject.UI
                 }
             }
 
-            bool externalModalOpen = AltarSanctuaryController.IsUiOpen || VillageDialogueManager.IsDialogueOpen;
+            bool externalModalOpen = AltarSanctuaryController.IsUiOpen || VillageDialogueManager.IsDialogueOpen || AncientBookInteractable.IsBookOpen;
             if (hudRoot != null && !isPaused && !isDead)
             {
                 bool shouldShowHud = !externalModalOpen;
@@ -416,11 +416,6 @@ namespace MiniProject.UI
                 BuildStatusBarRow(statusCard.transform, "SP", new Vector2(18f, -64f), 280f,
                     new Color(0.88f, 0.72f, 0.32f, 0.96f), GoldTitleColor,
                     out spFillImg, out spValueText, "100%");
-
-                // Subtle ESC hint tucked right beneath the status card (never colliding with top-right Minimap!)
-                CreateText("EscHint", hudRoot.transform, "ESC 暫停", 15, FontStyle.Normal,
-                    new Color(0.90f, 0.93f, 0.97f, 0.42f), TextAnchor.MiddleLeft,
-                    new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -154f), new Vector2(120f, 24f));
             }
             else
             {
@@ -439,10 +434,6 @@ namespace MiniProject.UI
                     dRt.anchorMin = dRt.anchorMax = new Vector2(0.5f, 0.5f);
                     dRt.sizeDelta = new Vector2(7f, 7f);
                 }
-
-                CreateText("EscHint", hudRoot.transform, "ESC", 16, FontStyle.Normal,
-                    new Color(1f, 1f, 1f, 0.34f), TextAnchor.MiddleLeft,
-                    new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(36f, -30f), new Vector2(80f, 26f));
             }
         }
 

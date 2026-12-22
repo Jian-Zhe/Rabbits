@@ -20,8 +20,10 @@ namespace MiniProject.Audio
         [SerializeField] private bool playOnStart = true;
 
         [Header("Loop Gap Settings (set > 0 to leave silence between loops)")]
-        [Tooltip("Silent pause duration (seconds) between loop repetitions. 0 = continuous seamless loop.")]
+        [Tooltip("Silent pause duration (seconds) between loop repetitions (or min random gap if loopGapMaxSeconds > loopGapSeconds). 0 = continuous seamless loop.")]
         [SerializeField] private float loopGapSeconds = 0f;
+        [Tooltip("Optional max silent pause duration (seconds). When > loopGapSeconds, waits a random interval between loopGapSeconds and loopGapMaxSeconds.")]
+        [SerializeField] private float loopGapMaxSeconds = 0f;
         [Tooltip("Smooth fade-in / fade-out duration around the silent gap.")]
         [SerializeField] private float fadeDuration = 1.0f;
 
@@ -169,7 +171,7 @@ namespace MiniProject.Audio
 
             bgmSource.clip = bgmClip;
 
-            if (loopGapSeconds <= 0.01f)
+            if (loopGapSeconds <= 0.01f && loopGapMaxSeconds <= 0.01f)
             {
                 // Seamless continuous loop (level2-1), scaled by Armillary Sphere's persisted BGM volume ring
                 bgmSource.loop = true;
@@ -178,7 +180,7 @@ namespace MiniProject.Audio
             }
             else
             {
-                // Loop with deliberate silent gap between repetitions (level2-2)
+                // Loop with deliberate (fixed or random) silent gap between repetitions
                 bgmSource.loop = false;
                 gapLoopRoutine = StartCoroutine(PlayWithSilentGapRoutine());
             }
@@ -385,8 +387,11 @@ namespace MiniProject.Audio
                 bgmSource.Stop();
                 bgmSource.volume = 0f;
 
-                // Silent pause between loops!
-                yield return new WaitForSeconds(loopGapSeconds);
+                // Silent pause between loops (supports random interval when loopGapMaxSeconds > loopGapSeconds)!
+                float pauseDur = loopGapMaxSeconds > loopGapSeconds
+                    ? Random.Range(Mathf.Max(0.1f, loopGapSeconds), loopGapMaxSeconds)
+                    : Mathf.Max(0.1f, loopGapSeconds);
+                yield return new WaitForSeconds(pauseDur);
             }
         }
     }

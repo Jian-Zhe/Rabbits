@@ -31,7 +31,11 @@ namespace MiniProject.Player
         private float pitch = 0f;
         private float yaw = 0f;
         private bool inputLocked = false;
+        private bool movementLocked = false;
         private bool allowEscapeCursorToggle = true;
+        private bool isSwimming = false;
+        private float swimSurfaceY = 0f;
+        private float swimSpeedMultiplier = 1f;
 
         // 移動平台跟隨與起跳容錯（避免平台上下浮動時吃跳或陷入平台）
         private FloatingMotion activePlatform;
@@ -68,6 +72,32 @@ namespace MiniProject.Player
                 if (value)
                 {
                     verticalVelocity = Vector3.zero;
+                }
+            }
+        }
+
+        public bool IsSwimming => isSwimming;
+
+        public void SetSwimmingState(bool swimming, float targetSurfaceY, float speedMult)
+        {
+            isSwimming = swimming;
+            swimSurfaceY = targetSurfaceY;
+            swimSpeedMultiplier = swimming ? Mathf.Clamp(speedMult, 0.15f, 1f) : 1f;
+        }
+
+        /// <summary>
+        /// Locks walking/jumping/gravity while keeping mouse camera look active (e.g. riding a boat in Rabbit Kingdom).
+        /// </summary>
+        public bool MovementLocked
+        {
+            get => movementLocked;
+            set
+            {
+                movementLocked = value;
+                if (value)
+                {
+                    verticalVelocity = Vector3.zero;
+                    activePlatform = null;
                 }
             }
         }
@@ -117,7 +147,22 @@ namespace MiniProject.Player
 
             HandleCursorToggle();
             HandleMouseLook();
-            HandleMovement();
+            if (!movementLocked)
+            {
+                HandleMovement();
+            }
+            else
+            {
+                verticalVelocity = Vector3.zero;
+                if (rabbitVisualController != null)
+                {
+                    rabbitVisualController.NotifyLocomotion(0f, Vector2.zero, false, true, false, 0f);
+                }
+                if (vfxSfxController != null)
+                {
+                    vfxSfxController.NotifyMovement(0f, false, true, false, 0f);
+                }
+            }
         }
 
         private void HandleCursorToggle()
@@ -228,7 +273,7 @@ namespace MiniProject.Player
             }
 
             Vector3 moveDirection = (transform.forward * inputDir.y + transform.right * inputDir.x);
-            float currentSpeed = isSprinting ? sprintSpeed : walkSpeed;
+            float currentSpeed = (isSprinting ? sprintSpeed : walkSpeed) * (isSwimming ? swimSpeedMultiplier : 1f);
             Vector3 horizontalMove = moveDirection * currentSpeed;
 
             // 計算角色膠囊底面（含 skinWidth）相對於 transform.position.y 的偏移量
@@ -309,19 +354,26 @@ namespace MiniProject.Player
             }
 
             bool justJumped = false;
-            bool canJump = isGroundedNow || (Time.time - lastGroundedTime <= GroundCoyoteTime);
+            bool canJump = isGroundedNow || isSwimming || (Time.time - lastGroundedTime <= GroundCoyoteTime);
 
             if (canJump && jumpPressed)
             {
                 float upwardPlatformSpeed = (activePlatform != null && Time.deltaTime > 0.0001f)
                     ? Mathf.Max(0f, activePlatform.FrameDelta.y / Time.deltaTime)
                     : 0f;
-                verticalVelocity.y = Mathf.Sqrt(2f * Mathf.Abs(gravity) * jumpHeight) + upwardPlatformSpeed * 0.5f;
+                float effectiveJumpHeight = isSwimming ? jumpHeight * 0.65f : jumpHeight;
+                verticalVelocity.y = Mathf.Sqrt(2f * Mathf.Abs(gravity) * effectiveJumpHeight) + upwardPlatformSpeed * 0.5f;
                 justJumped = true;
                 activePlatform = null;
                 ridingMovingPlatform = false;
                 lastGroundedTime = -10f;
                 platformFallDeltaY = 0f;
+            }
+            else if (isSwimming)
+            {
+                // Buoyancy: gently hold the rabbit near the water surface (never sinking to y=0!)
+                float yErr = swimSurfaceY - transform.position.y;
+                verticalVelocity.y = Mathf.Clamp(yErr * 7.5f, -3.5f, 5.5f);
             }
             else if (isGroundedNow)
             {

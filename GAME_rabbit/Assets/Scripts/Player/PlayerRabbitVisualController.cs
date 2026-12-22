@@ -36,6 +36,8 @@ namespace MiniProject.Player
         private PlayerController playerController;
         private Renderer[] visualRenderers;
         private bool isThirdPerson;
+        private bool isBoatCameraMode;
+        private float boatCamBlend;
         private float currentBlend; // 0 = First-Person, 1 = Third-Person
         private float smoothedSpeed;
         private float smoothedMoveX;
@@ -133,6 +135,11 @@ namespace MiniProject.Player
             }
         }
 
+        public void SetBoatCameraMode(bool ridingBoat)
+        {
+            isBoatCameraMode = ridingBoat;
+        }
+
         public void SetThirdPerson(bool enableThirdPerson)
         {
             if (isThirdPerson == enableThirdPerson) return;
@@ -218,11 +225,22 @@ namespace MiniProject.Player
         {
             if (cameraTransform == null) return;
 
+            boatCamBlend = Mathf.MoveTowards(boatCamBlend, isBoatCameraMode ? 1f : 0f, Time.deltaTime * 6f);
+            Vector3 activeFpLocalPos = firstPersonCamLocalPos + new Vector3(0f, 0.20f * boatCamBlend, 0f);
+
             float targetBlend = isThirdPerson ? 1f : 0f;
             if (!isThirdPerson && currentBlend <= 0.001f)
             {
-                // Leave cameraTransform.localPosition untouched in settled First-Person
-                // so PerspectivePortalTestLogic / PenroseVoidFinale camera shakes work cleanly!
+                // In boat 1st-person mode, keep elevated seat height so the wooden bow & oars stay clearly visible!
+                if (boatCamBlend > 0.001f)
+                {
+                    cameraTransform.localPosition = activeFpLocalPos;
+                }
+                else if (isBoatCameraMode == false && Vector3.SqrMagnitude(cameraTransform.localPosition - firstPersonCamLocalPos) < 0.09f)
+                {
+                    // Return cleanly to normal eye height right after disembarking, without fighting camera shakes
+                    cameraTransform.localPosition = Vector3.MoveTowards(cameraTransform.localPosition, firstPersonCamLocalPos, Time.deltaTime * 3f);
+                }
                 return;
             }
 
@@ -230,14 +248,18 @@ namespace MiniProject.Player
 
             if (currentBlend <= 0.001f)
             {
-                cameraTransform.localPosition = firstPersonCamLocalPos;
+                cameraTransform.localPosition = activeFpLocalPos;
                 return;
             }
 
-            // Compute collision-safe Third-Person camera position behind & above the Hero Rabbit
-            Vector3 pivotWorld = transform.TransformPoint(thirdPersonPivotOffset);
+            // Compute collision-safe Third-Person camera position behind & above the Hero Rabbit (pulled back cleanly when sailing so the entire boat is visible!)
+            Vector3 pivotOffset = Vector3.Lerp(thirdPersonPivotOffset, new Vector3(0f, 0.95f, 0.25f), boatCamBlend);
+            float desiredDist = Mathf.Lerp(thirdPersonDistance, 6.2f, boatCamBlend);
+            float heightBias = Mathf.Lerp(thirdPersonHeightBias, 1.55f, boatCamBlend);
+
+            Vector3 pivotWorld = transform.TransformPoint(pivotOffset);
             Vector3 lookBackDir = -(cameraTransform.rotation * Vector3.forward);
-            Vector3 desiredWorld = pivotWorld + lookBackDir * thirdPersonDistance + Vector3.up * thirdPersonHeightBias;
+            Vector3 desiredWorld = pivotWorld + lookBackDir * desiredDist + Vector3.up * heightBias;
 
             Vector3 toCam = desiredWorld - pivotWorld;
             float dist = toCam.magnitude;
@@ -258,7 +280,7 @@ namespace MiniProject.Player
                 safeWorld = pivotWorld + dir * Mathf.Max(0.35f, nearestDist - 0.06f);
             }
 
-            Vector3 fpWorld = transform.TransformPoint(firstPersonCamLocalPos);
+            Vector3 fpWorld = transform.TransformPoint(activeFpLocalPos);
             cameraTransform.position = Vector3.Lerp(fpWorld, safeWorld, Mathf.SmoothStep(0f, 1f, currentBlend));
         }
     }

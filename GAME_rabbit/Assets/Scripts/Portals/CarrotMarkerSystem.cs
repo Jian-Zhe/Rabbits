@@ -310,7 +310,7 @@ namespace MiniProject.Portals
                 hoveredRevisitedCarrot = FindGazedRevisitedCarrot();
                 if (hoveredRevisitedCarrot != null && WasLeftClickPressed())
                 {
-                    ShowSelfTalkMonologue("「……為什麼你在這裡？」");
+                    ShowSelfTalkMonologue(StoryContentData.CarrotRevisitMonologue);
                 }
             }
             else

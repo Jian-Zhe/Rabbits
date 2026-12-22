@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 #endif
+using MiniProject.GameFlow;
 using MiniProject.Player;
 using MiniProject.UI;
 
@@ -21,36 +22,8 @@ namespace MiniProject.Village
     {
         public static bool IsDialogueOpen { get; private set; }
 
-        [SerializeField] private float talkRadius = 3.8f;
-
-        private static readonly string[] ProtagonistQuestions =
-        {
-            "「等等……我明明才剛在祭壇把大家的尾巴改成短尾，你們怎麼都還是長尾巴？」",
-            "「你們不覺得奇怪嗎？為什麼大家身後依然拖著長長的尾巴？」",
-            "「我剛剛才把尾巴長度設定成短尾……你們怎麼看起來跟之前完全一樣？」",
-            "「請問一下，大家不應該是短尾巴嗎？為什麼還是長尾巴呢？」"
-        };
-
-        private static readonly (string speaker, string reply)[] VillagerReplies =
-        {
-            ("路邊的兔子", "「長尾巴？你在說什麼呀？兔子一直以來不都是長尾巴嗎？」"),
-            ("散步的居民兔", "「短尾？我活了這麼久從來沒聽過有兔子是短尾巴的呢，你是不是沒睡飽？」"),
-            ("提燈旁的小兔", "「咦？祭壇是什麼？大家從出生開始尾巴就是這麼長呀，有哪裡不對嗎？」"),
-            ("打哈欠的兔子", "「嗯……一直以來都是這樣子啊。你講的話我完全聽不懂耶。」"),
-            ("廣場旁的兔子", "「短尾巴？哈哈，沒有長尾巴的話那還像兔子嗎？你今天真愛開玩笑。」"),
-            ("聊天的長尾兔", "「奇怪，你剛剛說改設定是什麼意思？王國裡每個人本來就都長這樣喔。」"),
-            ("夜遊的兔子", "「我看了看大家，又看了看自己——沒有變呀，從以前到現在一直都是長尾巴嘛。」"),
-            ("門廊下的兔子", "「你在找短尾兔嗎？這裡一直以來就只有我們這些長尾兔喔，是不是記錯地方了？」"),
-            ("困惑的兔子", "「欸？聽不懂你在說什麼耶……總之兔子本來就有長尾巴，這不是很理所當然的事嗎？」"),
-            ("揉眼睛的兔子", "「夢到大家變短尾了嗎？放輕鬆啦，一直以來都是這樣的，什麼都沒變喔。」"),
-            ("街角的兔子", "「設定尾巴長度？哈哈，哪有這種事啦！我們生下來尾巴就一直這麼長呀。」"),
-            ("駐足的兔子", "「你看起來好焦急……可是我們一直以來都是長尾巴呀，真的不太明白你的意思呢。」")
-        };
-
-        private const string OldKingReply =
-            "「……呵。你還是記著那些事嗎？\n" +
-            "對這裡的大家而言，『一直以來都是這樣』才是最安穩的日常。\n" +
-            "若你仍想追尋真相，就去廣場旁的傳送門看看吧——前方的道路已經為你敞開了。」";
+        [SerializeField] private float talkRadius = 2.25f;
+        [SerializeField] private float maxViewportCenterRadius = 0.15f;
 
         private static readonly Color CardBg         = new Color(0.06f, 0.07f, 0.11f, 0.95f);
         private static readonly Color GoldBorder     = new Color(0.92f, 0.78f, 0.42f, 0.76f);
@@ -132,7 +105,7 @@ namespace MiniProject.Village
                 return;
             }
 
-            if (UnifiedLevelUiManager.IsOverlayOpen || Time.timeScale <= 0f)
+            if (UnifiedLevelUiManager.IsOverlayOpen || Time.timeScale <= 0f || VillageInteractionController.IsHandlingInteraction || AncientBookInteractable.IsBookOpen || AncientBookInteractable.IsBookFocused)
             {
                 if (promptObj != null && promptObj.activeSelf) promptObj.SetActive(false);
                 return;
@@ -145,10 +118,7 @@ namespace MiniProject.Village
                 promptObj.SetActive(hasTarget);
                 if (hasTarget && promptLabel != null)
                 {
-                    bool isKing = nearestNpc.name.Contains("OldKing");
-                    promptLabel.text = isKing
-                        ? "[E]   與 老 國 王 對 話"
-                        : "[E]   與 路 邊 的 兔 子 對 話";
+                    promptLabel.text = "[E]  對話";
                 }
             }
 
@@ -161,20 +131,84 @@ namespace MiniProject.Village
         private VillageRabbitNpc FindNearestNpc()
         {
             if (playerController == null || allNpcs == null) return null;
+            Camera cam = Camera.main;
+            Ray centerRay = cam != null ? cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)) : default;
             Vector3 p = playerController.transform.position;
             VillageRabbitNpc best = null;
-            float bestDistSq = talkRadius * talkRadius;
+            float bestScore = float.MaxValue;
+            float maxDistSq = talkRadius * talkRadius;
 
             for (int i = 0; i < allNpcs.Length; i++)
             {
                 VillageRabbitNpc npc = allNpcs[i];
                 if (npc == null || !npc.gameObject.activeInHierarchy) continue;
-                Vector3 d = npc.transform.position - p;
-                if (Mathf.Abs(d.y) > 2.8f) continue;
-                float dSq = d.x * d.x + d.z * d.z;
-                if (dSq < bestDistSq)
+
+                // Gather full world bounding box covering the ENTIRE rabbit (head, ears, body, paws, and tail!)
+                Renderer[] rends = npc.GetComponentsInChildren<Renderer>(true);
+                Bounds fullBounds;
+                if (rends != null && rends.Length > 0)
                 {
-                    bestDistSq = dSq;
+                    fullBounds = rends[0].bounds;
+                    for (int r = 1; r < rends.Length; r++)
+                    {
+                        if (rends[r] != null) fullBounds.Encapsulate(rends[r].bounds);
+                    }
+                }
+                else
+                {
+                    fullBounds = new Bounds(npc.transform.position + Vector3.up * 0.42f, new Vector3(0.6f, 0.8f, 0.8f));
+                }
+
+                Vector3 closestPt = fullBounds.ClosestPoint(p);
+                Vector3 d = closestPt - p;
+                if (Mathf.Abs(d.y) > 2.2f) continue;
+                float dSq = d.x * d.x + d.z * d.z;
+                if (dSq > maxDistSq) continue;
+
+                // Must be centered on ANY part of the rabbit's body!
+                float centerErr = 0f;
+                if (cam != null)
+                {
+                    Bounds hitBounds = fullBounds;
+                    hitBounds.Expand(0.16f);
+
+                    bool directRayHit = hitBounds.IntersectRay(centerRay, out float hitDist) && hitDist <= (talkRadius + 3.5f);
+                    if (directRayHit)
+                    {
+                        centerErr = 0f;
+                    }
+                    else
+                    {
+                        // Also sample 5 body points (center, head/ears, front chest, back/tail, lower torso)
+                        Vector3 ext = fullBounds.extents;
+                        Vector3 ctr = fullBounds.center;
+                        Vector3[] samplePts =
+                        {
+                            ctr,
+                            ctr + Vector3.up * (ext.y * 0.55f),
+                            ctr + npc.transform.forward * (ext.z * 0.55f) + Vector3.up * (ext.y * 0.25f),
+                            ctr - npc.transform.forward * (ext.z * 0.55f),
+                            ctr - Vector3.up * (ext.y * 0.35f)
+                        };
+
+                        float bestErr = float.MaxValue;
+                        for (int s = 0; s < samplePts.Length; s++)
+                        {
+                            Vector3 vp = cam.WorldToViewportPoint(samplePts[s]);
+                            if (vp.z <= 0.1f) continue;
+                            float err = Vector2.Distance(new Vector2(vp.x, vp.y), new Vector2(0.5f, 0.5f));
+                            if (err < bestErr) bestErr = err;
+                        }
+
+                        if (bestErr > maxViewportCenterRadius) continue;
+                        centerErr = bestErr;
+                    }
+                }
+
+                float score = centerErr * 3.0f + Mathf.Sqrt(dSq) * 0.35f;
+                if (score < bestScore)
+                {
+                    bestScore = score;
                     best = npc;
                 }
             }
@@ -200,21 +234,55 @@ namespace MiniProject.Village
             Cursor.visible = true;
 
             int hash = Mathf.Abs(npc.name.GetHashCode());
-            string question = ProtagonistQuestions[hash % ProtagonistQuestions.Length];
+            bool isBeforeLevel2 = GameProgressState.TailSetToShort;
             bool isKing = npc.name.Contains("OldKing");
+            bool isSickFamily = npc.name.Contains("Family_Sick");
 
+            string question;
             string speaker;
             string reply;
-            if (isKing)
+
+            if (isSickFamily)
             {
-                speaker = "老國王";
-                reply = OldKingReply;
+                string[] qs = isBeforeLevel2
+                    ? StoryContentData.FamilySickPreLevel2Questions
+                    : StoryContentData.FamilySickPreLevel1Questions;
+                var rs = isBeforeLevel2
+                    ? StoryContentData.FamilySickPreLevel2Replies
+                    : StoryContentData.FamilySickPreLevel1Replies;
+                question = qs[hash % qs.Length];
+                var entry = rs[hash % rs.Length];
+                speaker = entry.speaker;
+                reply = entry.reply;
             }
             else
             {
-                var entry = VillagerReplies[hash % VillagerReplies.Length];
-                speaker = entry.speaker;
-                reply = entry.reply;
+                string[] questions = isBeforeLevel2
+                    ? StoryContentData.VillagePreLevel2Questions
+                    : StoryContentData.VillagePreLevel1Questions;
+                question = questions[hash % questions.Length];
+
+                if (isKing)
+                {
+                    speaker = "老國王";
+                    reply = isBeforeLevel2
+                        ? StoryContentData.VillagePreLevel2OldKingReply
+                        : StoryContentData.VillagePreLevel1OldKingReply;
+                }
+                else if (isBeforeLevel2)
+                {
+                    var replies = StoryContentData.VillagePreLevel2Replies;
+                    var entry = replies[hash % replies.Length];
+                    speaker = entry.speaker;
+                    reply = entry.reply;
+                }
+                else
+                {
+                    var replies = StoryContentData.VillagePreLevel1Replies;
+                    var entry = replies[hash % replies.Length];
+                    speaker = entry.speaker;
+                    reply = entry.reply;
+                }
             }
 
             if (playerQuestionTxt != null) playerQuestionTxt.text = question;
@@ -265,10 +333,10 @@ namespace MiniProject.Village
 
             // Proximity prompt pill
             promptObj = CreatePanelBox("Talk_Prompt", canvasObj.transform,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 114f), new Vector2(360f, 52f),
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 96f), new Vector2(180f, 44f),
                 new Color(0.05f, 0.06f, 0.10f, 0.88f), GoldBorder);
             promptLabel = CreateFixedText("PromptTxt", promptObj.transform,
-                "[E]   與 路 邊 的 兔 子 對 話", 21, FontStyle.Bold, GoldTitle, TextAnchor.MiddleCenter);
+                "[E]  對話", 20, FontStyle.Bold, GoldTitle, TextAnchor.MiddleCenter);
             StretchFull(promptLabel.rectTransform);
             promptObj.SetActive(false);
 

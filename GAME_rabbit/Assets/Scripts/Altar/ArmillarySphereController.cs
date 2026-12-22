@@ -32,7 +32,8 @@ namespace MiniProject.Altar
             TailLength = 0,
             SkyBrightness = 1,
             Decorations = 2,
-            BgmVolume = 3
+            BgmVolume = 3,
+            GateControl = 4
         }
 
         private class InteractiveRing
@@ -54,15 +55,23 @@ namespace MiniProject.Altar
         [SerializeField] private Transform ringSkyBrightness;
         [SerializeField] private Transform ringDecorations;
         [SerializeField] private Transform ringBgmVolume;
+        [SerializeField] private Transform ringGateControl;
         [SerializeField] private Transform ringKingSocket;
         [SerializeField] private GameObject looseKingRingPickup;
         [SerializeField] private Light looseRingFloorLight;
         [SerializeField] private Transform kingRingTree;
         [SerializeField] private float looseRingGroundY = 0.08f;
 
-        [Header("Archway Stage Visuals (Act 1 Open vs Act 2 Solid Wall)")]
+        [Header("Archway Stage Visuals & Act 1 Gate Wall")]
         [SerializeField] private GameObject[] archwaySolidWallObjects;
         [SerializeField] private GameObject archwayOpenFrameGroup;
+        [SerializeField] private Transform archwayGateWallSlab;
+        [SerializeField] private Collider archwayGateBlockerCollider;
+        [SerializeField] private ParticleSystem archwayVoidParticles;
+        [SerializeField] private AudioClip openGateSfxClip;
+        [SerializeField] private float gateOpenTriggerDegrees = 26f;
+        [SerializeField] private float gateRiseDistance = 4.35f;
+        [SerializeField] private float gateRiseDuration = 2.6f;
 
         [Header("World Effect Targets")]
         [SerializeField] private Light directionalLight;
@@ -74,15 +83,18 @@ namespace MiniProject.Altar
         [SerializeField] private Transform decorTier2Root;
         [SerializeField] private Transform decorTier3Root;
         [SerializeField] private AudioClip sanctuaryBgmClip;
+        [Range(0.5f, 3.2f)] [SerializeField] private float sanctuaryBgmGain = 2.6f;
+        [SerializeField] private AudioClip act2EndingMusicClip;
+        [Range(0f, 1f)] [SerializeField] private float act2EndingMusicVolume = 0.85f;
         [SerializeField] private AudioClip pickupSfxClip;
         [SerializeField] private AudioClip insertSfxClip;
         [SerializeField] private AudioClip selectRingSfxClip;
-        [Range(0f, 1f)] [SerializeField] private float selectRingSfxVolume = 0.85f;
+        [Range(0f, 1f)] [SerializeField] private float selectRingSfxVolume = 1.0f;
 
         [Header("黃銅摩擦旋轉音效 (Loop)")]
         [SerializeField] private AudioSource ringFrictionAudioSource;
         [SerializeField] private AudioClip ringFrictionClip;
-        [Range(0f, 1f)] [SerializeField] private float maxFrictionVolume = 0.7f;
+        [Range(0f, 1f)] [SerializeField] private float maxFrictionVolume = 0.95f;
         [SerializeField] private float minFrictionPitch = 0.85f;
         [SerializeField] private float maxFrictionPitch = 1.25f;
         [SerializeField] private float maxSpinSpeedForFullAudio = 180f;
@@ -118,6 +130,8 @@ namespace MiniProject.Altar
         private PlayerController playerController;
         private Camera mainCam;
         private AudioSource bgmSource;
+        private AudioSource bgmBoostSourceA;
+        private AudioSource bgmBoostSourceB;
         private AudioSource sfxSource;
         private AudioClip pickupChimeClip;
         private AudioClip insertChordClip;
@@ -133,6 +147,8 @@ namespace MiniProject.Altar
         private float frameSpinSpeedDegPerSec;
 
         private bool isAct1FromLevel1;
+        private bool isAct1GateOpened;
+        private Vector3 gateSlabClosedPos;
         private bool isLooseRingEligible;
         private bool isCarryingKingRing;
         private bool isKingRingInserted;
@@ -223,23 +239,57 @@ namespace MiniProject.Altar
             if (endingCanvas != null) Destroy(endingCanvas.gameObject);
         }
 
+        private AudioSource CreateSanctuaryBgmChannel()
+        {
+            AudioSource src = gameObject.AddComponent<AudioSource>();
+            src.loop = true;
+            src.priority = 0; // Prevent FMOD voice virtualization even when volume is turned down to 0!
+            src.spatialBlend = 0f;
+            src.playOnAwake = false;
+            src.mute = false;
+            src.bypassEffects = true;
+            src.bypassListenerEffects = true;
+            src.bypassReverbZones = true;
+            src.ignoreListenerPause = true;
+            return src;
+        }
+
+        private void SetSanctuaryBgmGainVolume(float ringVol01)
+        {
+            float totalGain = Mathf.Clamp01(ringVol01) * Mathf.Clamp(sanctuaryBgmGain, 0.5f, 3.0f);
+            float v0 = Mathf.Clamp01(totalGain);
+            float v1 = Mathf.Clamp01(totalGain - 1f);
+            float v2 = Mathf.Clamp01(totalGain - 2f);
+
+            AudioSource[] chans = { bgmSource, bgmBoostSourceA, bgmBoostSourceB };
+            float[] vols = { v0, v1, v2 };
+            for (int i = 0; i < chans.Length; i++)
+            {
+                AudioSource c = chans[i];
+                if (c == null) continue;
+                if (c.clip != sanctuaryBgmClip && sanctuaryBgmClip != null) c.clip = sanctuaryBgmClip;
+                c.mute = false;
+                c.loop = true;
+                c.volume = vols[i];
+                if (totalGain > 0.005f && c.clip != null && !c.isPlaying)
+                {
+                    if (bgmSource != null && bgmSource.isPlaying && c != bgmSource)
+                        c.timeSamples = bgmSource.timeSamples;
+                    c.UnPause();
+                    c.Play();
+                }
+            }
+        }
+
         private void SetupAudio()
         {
-            bgmSource = gameObject.AddComponent<AudioSource>();
-            bgmSource.loop = true;
-            bgmSource.priority = 0; // Prevent FMOD voice virtualization even when volume is turned down to 0!
-            bgmSource.spatialBlend = 0f;
-            bgmSource.playOnAwake = false;
-            bgmSource.mute = false;
-            bgmSource.bypassEffects = true;
-            bgmSource.bypassListenerEffects = true;
-            bgmSource.bypassReverbZones = true;
-            bgmSource.ignoreListenerPause = true;
+            bgmSource = CreateSanctuaryBgmChannel();
+            bgmBoostSourceA = CreateSanctuaryBgmChannel();
+            bgmBoostSourceB = CreateSanctuaryBgmChannel();
+
             if (sanctuaryBgmClip != null)
             {
-                bgmSource.clip = sanctuaryBgmClip;
-                bgmSource.volume = Mathf.Clamp01(GameProgressState.WorldBgmVolume01);
-                bgmSource.Play();
+                SetSanctuaryBgmGainVolume(GameProgressState.WorldBgmVolume01);
             }
 
             sfxSource = gameObject.AddComponent<AudioSource>();
@@ -296,6 +346,14 @@ namespace MiniProject.Altar
                 ComputeMeshPlaneNormalInParent(ringDecorations, Vector3.right), new Color(0.52f, 1.0f, 0.68f), GameProgressState.WorldDecorLevel01);
             RegisterRing(RingControlKind.BgmVolume, ringBgmVolume,
                 ComputeMeshPlaneNormalInParent(ringBgmVolume, new Vector3(0f, 0.70711f, -0.70711f).normalized), new Color(0.88f, 0.68f, 1.0f), GameProgressState.WorldBgmVolume01);
+
+            if (ringGateControl == null)
+            {
+                Transform foundGate = transform.Find("ArmillarySphere_Model/Ring_GateControl");
+                if (foundGate != null) ringGateControl = foundGate;
+            }
+            RegisterRing(RingControlKind.GateControl, ringGateControl,
+                ComputeMeshPlaneNormalInParent(ringGateControl, Vector3.up), new Color(1.0f, 0.76f, 0.36f), 0f);
         }
 
         private void RegisterRing(RingControlKind kind, Transform tr, Vector3 fixedParentAxis, Color glowCol, float initialVal)
@@ -572,8 +630,31 @@ namespace MiniProject.Altar
                 }
             }
 
-            // Act 1 (from Level 1): remove the wall inside Entrance_Arch so the player clearly sees the open exit!
-            // Act 2 (after Level 2): keep the archway visually blocked by a solid brick wall (secret collider opening!).
+            if (archwayGateWallSlab == null || archwayGateBlockerCollider == null || archwayVoidParticles == null)
+            {
+                foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (archwayGateWallSlab == null && t.name == "Archway_Gate_Slab")
+                        archwayGateWallSlab = t;
+                    else if (archwayGateBlockerCollider == null && t.name == "Archway_Gate_Blocker")
+                        archwayGateBlockerCollider = t.GetComponent<Collider>();
+                    else if (archwayVoidParticles == null && t.name == "Archway_Void_Particles")
+                        archwayVoidParticles = t.GetComponent<ParticleSystem>();
+                }
+            }
+
+            isAct1GateOpened = false;
+            if (archwayGateWallSlab != null)
+            {
+                gateSlabClosedPos = archwayGateWallSlab.position;
+            }
+
+            // Act 1 (from Level 1):
+            //   Archway starts closed by the movable stone wall slab + blocker collider.
+            //   Rotating Ring_GateControl slides the wall upward (playing open_gate) to reveal deep darkness + delicate particles!
+            // Act 2 (after Level 2):
+            //   Archway stays visually sealed by Wall_S_0_1/0_2 (secret walkthrough collider already open).
+            //   Ring_GateControl still rotates freely, but does NOT open the wall — player realizes they can walk straight through!
             if (archwaySolidWallObjects != null)
             {
                 for (int i = 0; i < archwaySolidWallObjects.Length; i++)
@@ -586,6 +667,23 @@ namespace MiniProject.Altar
             if (archwayOpenFrameGroup != null)
             {
                 archwayOpenFrameGroup.SetActive(isAct1FromLevel1);
+            }
+
+            if (archwayGateWallSlab != null)
+            {
+                archwayGateWallSlab.gameObject.SetActive(isAct1FromLevel1);
+                archwayGateWallSlab.position = gateSlabClosedPos;
+            }
+
+            if (archwayGateBlockerCollider != null)
+            {
+                archwayGateBlockerCollider.enabled = isAct1FromLevel1;
+            }
+
+            if (archwayVoidParticles != null)
+            {
+                archwayVoidParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                archwayVoidParticles.gameObject.SetActive(isAct1FromLevel1);
             }
         }
 
@@ -856,13 +954,25 @@ namespace MiniProject.Altar
                     ringTr.localRotation =
                         Quaternion.AngleAxis(lockedRing.spinAngleDeg, lockedRing.fixedAxisInParent) * lockedRing.baseLocalRotation;
 
-                    // Opposite rotation directions increase vs decrease; once clamped at 0 or 1, ring keeps spinning freely
-                    // and immediately responds the instant rotation reverses!
-                    float newVal = Mathf.Clamp01(lockedRing.value01 - deltaDeg * valuePerDegree);
-                    if (!Mathf.Approximately(newVal, lockedRing.value01))
+                    if (lockedRing.kind == RingControlKind.GateControl)
                     {
-                        lockedRing.value01 = newVal;
-                        ApplyRingEffect(lockedRing.kind, lockedRing.value01, savePref: true);
+                        // Act 1: rotating the gate ring opens the archway wall upward!
+                        // Act 2: ring still spins freely, but NEVER moves the archway wall (player realizes they can walk through the wall!)
+                        if (isAct1FromLevel1 && !isAct1GateOpened && Mathf.Abs(lockedRing.spinAngleDeg) >= gateOpenTriggerDegrees)
+                        {
+                            StartCoroutine(OpenAct1GateRoutine());
+                        }
+                    }
+                    else
+                    {
+                        // Opposite rotation directions increase vs decrease; once clamped at 0 or 1, ring keeps spinning freely
+                        // and immediately responds the instant rotation reverses!
+                        float newVal = Mathf.Clamp01(lockedRing.value01 - deltaDeg * valuePerDegree);
+                        if (!Mathf.Approximately(newVal, lockedRing.value01))
+                        {
+                            lockedRing.value01 = newVal;
+                            ApplyRingEffect(lockedRing.kind, lockedRing.value01, savePref: true);
+                        }
                     }
                 }
 
@@ -1226,38 +1336,14 @@ namespace MiniProject.Altar
         private void EnsureSanctuaryBgmAlive()
         {
             if (bgmSource == null || sanctuaryBgmClip == null) return;
-            float vol = GetRingValue(RingControlKind.BgmVolume);
-            if (bgmSource.clip != sanctuaryBgmClip)
-                bgmSource.clip = sanctuaryBgmClip;
-
-            bgmSource.mute = false;
-            bgmSource.loop = true;
-            bgmSource.volume = Mathf.Clamp01(vol);
-
-            if (vol > 0.005f && !bgmSource.isPlaying)
-            {
-                bgmSource.UnPause();
-                bgmSource.Play();
-            }
+            SetSanctuaryBgmGainVolume(GetRingValue(RingControlKind.BgmVolume));
         }
 
         private void ApplyBgmVolume(float v, bool savePref)
         {
             float clamped = Mathf.Clamp01(v);
             if (savePref) GameProgressState.WorldBgmVolume01 = clamped;
-            if (bgmSource != null)
-            {
-                if (bgmSource.clip == null && sanctuaryBgmClip != null)
-                    bgmSource.clip = sanctuaryBgmClip;
-                bgmSource.mute = false;
-                bgmSource.loop = true;
-                bgmSource.volume = clamped;
-                if (clamped > 0.005f && !bgmSource.isPlaying && bgmSource.clip != null)
-                {
-                    bgmSource.UnPause();
-                    bgmSource.Play();
-                }
-            }
+            SetSanctuaryBgmGainVolume(clamped);
         }
 
         private void UpdateKingRingPickupAndInsert()
@@ -1344,11 +1430,71 @@ namespace MiniProject.Altar
             }
         }
 
+        private IEnumerator OpenAct1GateRoutine()
+        {
+            if (isAct1GateOpened) yield break;
+            isAct1GateOpened = true;
+
+            // Play open_gate sound resonating from the archway!
+            if (openGateSfxClip != null)
+            {
+                GameObject sfxObj = new GameObject("OpenGate_SFX");
+                sfxObj.transform.position = archwayGateWallSlab != null ? archwayGateWallSlab.position : new Vector3(0f, 2f, -12f);
+                AudioSource src = sfxObj.AddComponent<AudioSource>();
+                src.clip = openGateSfxClip;
+                src.spatialBlend = 0.25f;
+                src.minDistance = 8f;
+                src.maxDistance = 50f;
+                src.volume = 1.0f;
+                src.Play();
+                Destroy(sfxObj, openGateSfxClip.length + 0.5f);
+            }
+
+            // Immediately awaken delicate dark-void stardust particles inside the opening archway!
+            if (archwayVoidParticles != null)
+            {
+                archwayVoidParticles.gameObject.SetActive(true);
+                archwayVoidParticles.Play();
+            }
+
+            // Smoothly raise the stone wall slab upward until it disappears into the ceiling!
+            if (archwayGateWallSlab != null)
+            {
+                Vector3 startPos = gateSlabClosedPos;
+                Vector3 endPos = startPos + Vector3.up * gateRiseDistance;
+                float dur = Mathf.Max(0.4f, gateRiseDuration);
+                float elapsed = 0f;
+                bool blockerDisabled = false;
+
+                while (elapsed < dur)
+                {
+                    elapsed += Time.deltaTime;
+                    float u = Mathf.Clamp01(elapsed / dur);
+                    float eased = u * u * (3f - 2f * u);
+                    archwayGateWallSlab.position = Vector3.Lerp(startPos, endPos, eased);
+
+                    if (!blockerDisabled && u >= 0.42f && archwayGateBlockerCollider != null)
+                    {
+                        archwayGateBlockerCollider.enabled = false;
+                        blockerDisabled = true;
+                    }
+                    yield return null;
+                }
+
+                archwayGateWallSlab.position = endPos;
+                archwayGateWallSlab.gameObject.SetActive(false);
+            }
+
+            if (archwayGateBlockerCollider != null)
+                archwayGateBlockerCollider.enabled = false;
+        }
+
         private void CheckArchwaySecretPassage()
         {
             if (isArchwayEndingPlaying || playerController == null) return;
+            if (isAct1FromLevel1 && !isAct1GateOpened) return;
             Vector3 pPos = playerController.transform.position;
-            // Player walked through the seemingly solid wall inside Entrance_Arch (Z = -12.0)!
+            // Player walked through Entrance_Arch (Z = -12.0)!
             if (pPos.z < -12.05f && Mathf.Abs(pPos.x) < 1.85f)
             {
                 StartCoroutine(PlayArchwayEndingRoutine());
@@ -1407,57 +1553,93 @@ namespace MiniProject.Altar
             txtRt.offsetMin = Vector2.zero;
             txtRt.offsetMax = Vector2.zero;
 
-            // Step 1: Slowly fade screen to deep black while gently hushing sanctuary BGM
-            float startBgmVol = bgmSource != null ? bgmSource.volume : 0f;
+            // Step 1: Slowly fade screen to deep black; for Act 2 (post-Level 2-2), crossfade from dark_drone into end_game.mp3
+            AudioSource endingMusicSource = null;
+            bool playAct2EndingMusic = !isAct1FromLevel1 && act2EndingMusicClip != null;
+            if (playAct2EndingMusic)
+            {
+                endingMusicSource = cObj.AddComponent<AudioSource>();
+                endingMusicSource.clip = act2EndingMusicClip;
+                endingMusicSource.playOnAwake = false;
+                endingMusicSource.loop = true;
+                endingMusicSource.spatialBlend = 0f;
+                endingMusicSource.bypassEffects = true;
+                endingMusicSource.bypassListenerEffects = true;
+                endingMusicSource.bypassReverbZones = true;
+                endingMusicSource.volume = 0f;
+            }
+
+            float startBgmRingVol = GetRingValue(RingControlKind.BgmVolume);
             const float fadeToBlackDur = 2.4f;
             float elapsed = 0f;
+            bool endingMusicStarted = false;
+            float endingMusicElapsed = 0f;
+            const float endingMusicFadeInDur = 2.2f;
             while (elapsed < fadeToBlackDur)
             {
-                elapsed += Time.unscaledDeltaTime;
+                float dt = Time.unscaledDeltaTime;
+                elapsed += dt;
                 float u = Mathf.Clamp01(elapsed / fadeToBlackDur);
                 float eased = u * u * (3f - 2f * u);
                 bgImg.color = new Color(0f, 0f, 0f, eased);
-                if (bgmSource != null)
-                    bgmSource.volume = Mathf.Lerp(startBgmVol, startBgmVol * 0.22f, eased);
+
+                if (playAct2EndingMusic)
+                {
+                    float droneFade = Mathf.Clamp01(u / 0.72f);
+                    SetSanctuaryBgmGainVolume(Mathf.Lerp(startBgmRingVol, 0f, droneFade * droneFade * (3f - 2f * droneFade)));
+                    if (!endingMusicStarted && u >= 0.35f)
+                    {
+                        endingMusicStarted = true;
+                        endingMusicSource.Play();
+                    }
+                    if (endingMusicStarted)
+                    {
+                        endingMusicElapsed += dt;
+                        float mu = Mathf.Clamp01(endingMusicElapsed / endingMusicFadeInDur);
+                        endingMusicSource.volume = act2EndingMusicVolume * (mu * mu * (3f - 2f * mu));
+                    }
+                }
+                else
+                {
+                    SetSanctuaryBgmGainVolume(Mathf.Lerp(startBgmRingVol, startBgmRingVol * 0.22f, eased));
+                }
                 yield return null;
             }
             bgImg.color = Color.black;
+            if (playAct2EndingMusic)
+                SetSanctuaryBgmGainVolume(0f);
 
-            yield return new WaitForSecondsRealtime(0.55f);
+            // Brief breath in darkness while ending music finishes blooming
+            float pauseElapsed = 0f;
+            const float preTextPause = 0.65f;
+            while (pauseElapsed < preTextPause)
+            {
+                float dt = Time.unscaledDeltaTime;
+                pauseElapsed += dt;
+                if (endingMusicStarted && endingMusicSource != null && endingMusicElapsed < endingMusicFadeInDur)
+                {
+                    endingMusicElapsed += dt;
+                    float mu = Mathf.Clamp01(endingMusicElapsed / endingMusicFadeInDur);
+                    endingMusicSource.volume = act2EndingMusicVolume * (mu * mu * (3f - 2f * mu));
+                }
+                yield return null;
+            }
+            if (endingMusicStarted && endingMusicSource != null)
+                endingMusicSource.volume = act2EndingMusicVolume;
 
-            // Step 2: Present distinct reflective epilogue lines based on stage & King Ring insertion state
+            // Step 2: Present distinct reflective epilogue lines loaded from Assets/Resources/StoryTexts.json
             string[] lines;
             if (isAct1FromLevel1)
             {
-                // Act 1 (entered from Level 1 / BossArena): awakening to having altered a rule & returning to Rabbit Kingdom
-                lines = new[]
-                {
-                    "你穿過石殿的拱門，柔和的微光在前方展開。\n方才在渾天儀前觸碰的一切，似乎悄悄改寫了這個世界的規則。",
-                    "遠方隱約傳來兔子王國夜裡的低語——\n那些熟悉的身影，是否還會記得原本的模樣？",
-                    "回到起點吧，\n去看看你親手改變後的世界。"
-                };
+                lines = StoryContentData.AltarAct1EpilogueLines;
             }
             else if (isKingRingInserted)
             {
-                // Act 2 (after Level 2-2) WITH King Ring inserted: embracing the virtual world + choosing to rewrite the King's story
-                lines = new[]
-                {
-                    "當你真正了解自己身處於一場遊戲之中，\n眼前看似封閉的高牆，再也無法困住你的腳步。",
-                    "儘管這個世界是虛擬的，\n你在旅程中體會到的喜悅與快樂，依然真實而珍貴。",
-                    "與其像老國王過去那樣為「存在的意義」苦惱，\n你選擇將遺落的圓環歸位，為自己訂下了新的目標——",
-                    "回到起點，以全新的視角再次踏入這場遊戲，\n由你親手改寫國王與這個世界的結局。"
-                };
+                lines = StoryContentData.AltarAct2RingInsertedEpilogueLines;
             }
             else
             {
-                // Act 2 (after Level 2-2) WITHOUT King Ring inserted: true freedom ending, enjoying the game & creating one's own ending
-                lines = new[]
-                {
-                    "當你真正了解自己身處於一場遊戲之中，\n便不再被眼前所見的高牆與表象束縛。",
-                    "儘管這個世界是虛擬的，\n但你在這之中獲得的喜悅與快樂，依然真實無比。",
-                    "與其為「存在的意義」而苦惱，\n不如試著在遊戲裡，訂下自己希望達成的目標——",
-                    "你沒有拾起成為國王的宿命，\n而是以自由之身，在這片虛擬世界裡親手創造屬於你的結局。"
-                };
+                lines = StoryContentData.AltarAct2NoRingEpilogueLines;
             }
 
             for (int i = 0; i < lines.Length; i++)
@@ -1499,15 +1681,31 @@ namespace MiniProject.Altar
                 yield return new WaitForSecondsRealtime(0.35f);
             }
 
-            // Step 3: Gently fade remaining BGM out and return to Main Menu (SampleScene)
-            float bgmEndStart = bgmSource != null ? bgmSource.volume : 0f;
-            float outT = 0f;
-            while (outT < 0.7f)
+            // Step 3: Gently fade remaining music out and return to Main Menu (SampleScene)
+            if (endingMusicSource != null && endingMusicSource.isPlaying)
             {
-                outT += Time.unscaledDeltaTime;
-                if (bgmSource != null)
-                    bgmSource.volume = Mathf.Lerp(bgmEndStart, 0f, Mathf.Clamp01(outT / 0.7f));
-                yield return null;
+                float musicEndStart = endingMusicSource.volume;
+                float outT = 0f;
+                const float musicFadeOutDur = 1.35f;
+                while (outT < musicFadeOutDur)
+                {
+                    outT += Time.unscaledDeltaTime;
+                    float u = Mathf.Clamp01(outT / musicFadeOutDur);
+                    endingMusicSource.volume = Mathf.Lerp(musicEndStart, 0f, u * u * (3f - 2f * u));
+                    yield return null;
+                }
+                endingMusicSource.Stop();
+            }
+            else
+            {
+                float outT = 0f;
+                while (outT < 0.7f)
+                {
+                    outT += Time.unscaledDeltaTime;
+                    SetSanctuaryBgmGainVolume(Mathf.Lerp(startBgmRingVol * 0.22f, 0f, Mathf.Clamp01(outT / 0.7f)));
+                    yield return null;
+                }
+                SetSanctuaryBgmGainVolume(0f);
             }
 
             HeroRabbitTailMorphController.ClearLiveOverride();
