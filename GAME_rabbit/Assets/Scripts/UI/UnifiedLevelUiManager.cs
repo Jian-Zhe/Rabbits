@@ -76,18 +76,36 @@ namespace MiniProject.UI
         private CursorLockMode prevCursorLock = CursorLockMode.Locked;
         private bool prevCursorVisible = false;
 
+        private static bool sceneHookRegistered;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             IsOverlayOpen = false;
+            sceneHookRegistered = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void BootstrapOnNonFlowPlayableScenes()
         {
+            if (!sceneHookRegistered)
+            {
+                sceneHookRegistered = true;
+                SceneManager.sceneLoaded += OnSceneLoaded;
+            }
+
+            EnsureManagerForScene(SceneManager.GetActiveScene());
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            EnsureManagerForScene(scene);
+        }
+
+        private static void EnsureManagerForScene(Scene active)
+        {
             IsOverlayOpen = false;
 
-            Scene active = SceneManager.GetActiveScene();
             string sname = active.name;
 
             // Level 2 scenes (SampleScene & InfiniteStairsScene) already use GameFlowManager directly;
@@ -178,7 +196,8 @@ namespace MiniProject.UI
                     hudRoot.SetActive(shouldShowHud);
             }
 
-            if (!isDead && !externalModalOpen && WasEscapePressed())
+            bool cutsceneBlocking = OpeningCutsceneTour.IsCutscenePlaying || OpeningCutsceneTour.LastSkipFrame == Time.frameCount;
+            if (!isDead && !externalModalOpen && !cutsceneBlocking && WasEscapePressed())
             {
                 if (controlsPanel != null && controlsPanel.activeSelf)
                 {

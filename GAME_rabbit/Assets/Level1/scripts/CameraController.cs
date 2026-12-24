@@ -28,6 +28,12 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float maxDistance = 10f;
     [SerializeField] private float zoomSensitivity = 3f;
 
+    [Header("鏡頭震動設定 (CameraShakeFX)")]
+    [SerializeField] private StressReceiver stressReceiver;
+    [SerializeField] private float shakeTraumaExponent = 1.5f;
+    [SerializeField] private Vector3 maxAngularShake = new Vector3(3f, 3f, 2f);
+    [SerializeField] private Vector3 maxTranslationShake = new Vector3(0.35f, 0.35f, 0.25f);
+
     private float yaw = 0f;
     private float pitch = 15f;
 
@@ -48,6 +54,33 @@ public class CameraController : MonoBehaviour
         Vector3 angles = transform.eulerAngles;
         yaw = angles.y;
         pitch = angles.x;
+
+        EnsureShakeReceiver();
+    }
+
+    private void EnsureShakeReceiver()
+    {
+        if (stressReceiver == null || stressReceiver.transform == transform)
+        {
+            Transform existingRig = transform.Find("CameraShakeRig");
+            GameObject rigObj = existingRig != null ? existingRig.gameObject : new GameObject("CameraShakeRig");
+            if (existingRig == null)
+            {
+                rigObj.transform.SetParent(transform, false);
+                rigObj.transform.localPosition = Vector3.zero;
+                rigObj.transform.localRotation = Quaternion.identity;
+            }
+
+            stressReceiver = rigObj.GetComponent<StressReceiver>();
+            if (stressReceiver == null)
+            {
+                stressReceiver = rigObj.AddComponent<StressReceiver>();
+            }
+
+            stressReceiver.TraumaExponent = shakeTraumaExponent;
+            stressReceiver.MaximumAngularShake = maxAngularShake;
+            stressReceiver.MaximumTranslationShake = maxTranslationShake;
+        }
     }
 
     void Update()
@@ -85,6 +118,7 @@ public class CameraController : MonoBehaviour
         if (target == null) return;
 
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+        Vector3 basePosition;
 
         if (currentMode == CameraMode.FirstPerson)
         {
@@ -92,14 +126,23 @@ public class CameraController : MonoBehaviour
             target.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             // 相機固定在玩家眼部位置，朝向帶有俯仰 (Pitch) 與偏航 (Yaw)
-            transform.position = target.position + firstPersonOffset;
-            transform.rotation = rotation;
+            basePosition = target.position + firstPersonOffset;
         }
         else
         {
             // 第三人稱：相機圍繞玩家基準點旋轉，不干涉玩家本體旋轉
             Vector3 pivot = target.position + thirdPersonPivotOffset;
-            transform.position = pivot - (rotation * Vector3.forward * distance);
+            basePosition = pivot - (rotation * Vector3.forward * distance);
+        }
+
+        if (stressReceiver != null && stressReceiver.transform != transform)
+        {
+            transform.position = basePosition + (rotation * stressReceiver.transform.localPosition);
+            transform.rotation = rotation * stressReceiver.transform.localRotation;
+        }
+        else
+        {
+            transform.position = basePosition;
             transform.rotation = rotation;
         }
     }

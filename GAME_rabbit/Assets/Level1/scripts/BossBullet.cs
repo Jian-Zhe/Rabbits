@@ -28,6 +28,7 @@ public class BossBullet : MonoBehaviour
     private bool hasHit = false;
     private bool hasPlayedFlyby = false;
     private Transform playerTransform;
+    private static Transform cachedPlayerTransform;
 
     void Awake()
     {
@@ -49,11 +50,15 @@ public class BossBullet : MonoBehaviour
         // 超過生存時間自動自我銷毀
         Destroy(gameObject, lifeTime);
 
-        PlayerHealth player = FindFirstObjectByType<PlayerHealth>();
-        if (player != null)
+        if (cachedPlayerTransform == null)
         {
-            playerTransform = player.transform;
+            PlayerHealth player = FindFirstObjectByType<PlayerHealth>();
+            if (player != null)
+            {
+                cachedPlayerTransform = player.transform;
+            }
         }
+        playerTransform = cachedPlayerTransform;
     }
 
     /// <summary>

@@ -6,9 +6,9 @@ using UnityEngine.SceneManagement;
 public class FanKillHazard : MonoBehaviour
 {
     [Header("致命傷害設定")]
-    [SerializeField] private float lethalDamage = 99999f;
+    [SerializeField] private float lethalDamage = 50f;
     [Tooltip("勾選後，就算玩家正在 Space 衝刺無敵幀中，被打到一樣會死")]
-    [SerializeField] private bool ignoreInvincibility = true;
+    [SerializeField] private bool ignoreInvincibility = false;
 
     [Header("死亡後處理")]
     [SerializeField] private bool reloadSceneOnDeath = true;
@@ -38,7 +38,7 @@ public class FanKillHazard : MonoBehaviour
         if (tookDamage && health.CurrentHealth <= 0f)
         {
             hasKilled = true;
-            Debug.LogError("[FanKillHazard] 玩家被風扇葉片擊中死亡！");
+            Debug.Log("[FanKillHazard] 玩家被風扇葉片擊中死亡！");
 
             if (reloadSceneOnDeath)
             {

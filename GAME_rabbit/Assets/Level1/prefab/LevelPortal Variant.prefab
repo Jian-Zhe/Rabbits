@@ -31,7 +31,7 @@ PrefabInstance:
     - target: {fileID: 665199711856295026, guid: ca6ce10c2ce634149a8f0dd938958d6f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: b59745f300dd1ad418d3635f422a9a95, type: 2}
+      objectReference: {fileID: 2100000, guid: 5804dba87c664a748bde644283f38af5, type: 2}
     - target: {fileID: 1157847157917481677, guid: ca6ce10c2ce634149a8f0dd938958d6f, type: 3}
       propertyPath: m_Name
       value: LevelPortal Variant

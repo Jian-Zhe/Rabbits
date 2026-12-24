@@ -14,6 +14,11 @@ public class AttackHitbox : MonoBehaviour
     [Range(0f, 5f)]
     [SerializeField] private float hitSoundVolume = 1.0f;
 
+    [Header("鏡頭震動 (CameraShakeFX)")]
+    [SerializeField] private bool enableHitCameraShake = true;
+    [Range(0f, 1f)]
+    [SerializeField] private float hitCameraShakeStress = 0.45f;
+
     [Header("Debug 視覺化設定")]
     [SerializeField] private bool showGizmos = true;          // Scene 視窗顯示開關
     [SerializeField] private bool showInGameVisual = true;    // Game 畫面即時顯示開關
@@ -103,6 +108,15 @@ public class AttackHitbox : MonoBehaviour
         if (warfxHitPrefab != null)
         {
             Instantiate(warfxHitPrefab, hitPoint, Quaternion.identity);
+        }
+
+        if (enableHitCameraShake && hitCameraShakeStress > 0f)
+        {
+            StressReceiver receiver = FindFirstObjectByType<StressReceiver>();
+            if (receiver != null)
+            {
+                receiver.InduceStress(hitCameraShakeStress);
+            }
         }
 
         if (playHitSfx && hitSoundClip != null)
