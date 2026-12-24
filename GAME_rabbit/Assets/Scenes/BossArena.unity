@@ -1250,6 +1250,7 @@ GameObject:
   - component: {fileID: 274502201}
   - component: {fileID: 274502200}
   - component: {fileID: 274502202}
+  - component: {fileID: 1900001001}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -5857,6 +5858,13 @@ MonoBehaviour:
   jumpVolume: 0.42
   dashAudioClip: {fileID: 8300000, guid: 5a39c9094c16eca4f800af34bc3bc3a7, type: 3}
   dashVolume: 1
+  dashTrailRenderer: {fileID: 0}
+  dashTrailMaterial: {fileID: 2100000, guid: da52b45e9b2975e40854990f91f0c645, type: 2}
+  attackTrailRenderer: {fileID: 0}
+  attackTrailMaterial: {fileID: 2100000, guid: ffaf8264d2d513a4a9e7e09c973662f4, type: 2}
+  actionTrailTime: 0.45
+  actionTrailWidth: 1.2
+  actionTrailOffset: {x: 0, y: 0.5, z: -0.35}
 --- !u!54 &1163733040
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -11432,6 +11440,23 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2125404144}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1900001001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 274502199}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Level1SkillCooldownHud
+  dashIcon: {fileID: 7110878671101974141, guid: f23ca0ab733bc674585c8595144d65d7, type: 3}
+  attackIcon: {fileID: 827538889749247048, guid: a678428d47ade68418d1d9dcd0596d30, type: 3}
+  bottomLeftOffset: {x: 28, y: 28}
+  slotSize: 76
+  slotSpacing: 14
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

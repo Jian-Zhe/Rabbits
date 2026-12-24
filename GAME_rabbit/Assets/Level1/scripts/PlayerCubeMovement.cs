@@ -83,6 +83,15 @@ public class PlayerCubeMovement : MonoBehaviour
     [SerializeField] private AudioClip dashAudioClip;
     [Range(0f, 5f)] [SerializeField] private float dashVolume = 1.5f;  // 衝刺獨立音量
 
+    [Header("【特效 3】衝刺與攻擊拖尾 (TrailRenderer)")]
+    [SerializeField] private TrailRenderer dashTrailRenderer;
+    [SerializeField] private Material dashTrailMaterial;
+    [SerializeField] private TrailRenderer attackTrailRenderer;
+    [SerializeField] private Material attackTrailMaterial;
+    [SerializeField] private float actionTrailTime = 0.45f;
+    [SerializeField] private float actionTrailWidth = 1.2f;
+    [SerializeField] private Vector3 actionTrailOffset = new Vector3(0f, 0.5f, -0.35f);
+
     private bool isRunning = false;
 
     private bool isAttacking = false;
@@ -99,6 +108,17 @@ public class PlayerCubeMovement : MonoBehaviour
     private float peakFallSpeed = 0f;
 
     private Vector3 initialScale;
+    private float hitStunTimer = 0f;
+
+    public bool IsStunned => hitStunTimer > 0f;
+
+    public float DashCooldown => dashCooldown;
+    public float DashCooldownRemaining => Mathf.Max(0f, (lastDashTime + dashCooldown) - Time.time);
+    public float DashCooldownRatio => dashCooldown > 0.001f ? Mathf.Clamp01(DashCooldownRemaining / dashCooldown) : 0f;
+
+    public float AttackCooldown => attackCooldown;
+    public float AttackCooldownRemaining => Mathf.Max(0f, (lastAttackTime + attackCooldown) - Time.time);
+    public float AttackCooldownRatio => attackCooldown > 0.001f ? Mathf.Clamp01(AttackCooldownRemaining / attackCooldown) : 0f;
 
     void Start()
     {
@@ -121,6 +141,57 @@ public class PlayerCubeMovement : MonoBehaviour
         {
             movementAudioSource.dopplerLevel = 0f;
         }
+
+        EnsureActionTrails();
+    }
+
+    private void EnsureActionTrails()
+    {
+        if (dashTrailRenderer == null && dashTrailMaterial != null)
+        {
+            dashTrailRenderer = CreateActionTrail("Player_Dash_Trail", dashTrailMaterial);
+        }
+        else if (dashTrailRenderer != null)
+        {
+            if (dashTrailMaterial != null) dashTrailRenderer.sharedMaterial = dashTrailMaterial;
+            dashTrailRenderer.emitting = false;
+        }
+
+        if (attackTrailRenderer == null && attackTrailMaterial != null)
+        {
+            attackTrailRenderer = CreateActionTrail("Player_Attack_Trail", attackTrailMaterial);
+        }
+        else if (attackTrailRenderer != null)
+        {
+            if (attackTrailMaterial != null) attackTrailRenderer.sharedMaterial = attackTrailMaterial;
+            attackTrailRenderer.emitting = false;
+        }
+    }
+
+    private TrailRenderer CreateActionTrail(string childName, Material mat)
+    {
+        Transform existing = transform.Find(childName);
+        GameObject obj = existing != null ? existing.gameObject : new GameObject(childName);
+        if (existing == null)
+        {
+            obj.transform.SetParent(transform, false);
+        }
+        obj.transform.localPosition = actionTrailOffset;
+        obj.transform.localRotation = Quaternion.identity;
+
+        TrailRenderer tr = obj.GetComponent<TrailRenderer>();
+        if (tr == null) tr = obj.AddComponent<TrailRenderer>();
+
+        tr.sharedMaterial = mat;
+        tr.time = actionTrailTime;
+        tr.startWidth = actionTrailWidth;
+        tr.endWidth = 0f;
+        tr.minVertexDistance = 0.08f;
+        tr.textureMode = LineTextureMode.Tile;
+        tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        tr.receiveShadows = false;
+        tr.emitting = false;
+        return tr;
     }
 
     void Awake()
@@ -131,6 +202,11 @@ public class PlayerCubeMovement : MonoBehaviour
     void Update()
     {
         // ESC 暫停選單已交由 UnifiedLevelUiManager 統一接管（符合 Level 2 風格）
+        if (hitStunTimer > 0f)
+        {
+            hitStunTimer -= Time.deltaTime;
+            return;
+        }
 
         // 1. 按下空白鍵觸發往前衝刺 (冷卻判斷)
         if (Input.GetKeyDown(KeyCode.Space) && !isDashing && Time.time >= lastDashTime + dashCooldown)
@@ -200,6 +276,7 @@ public class PlayerCubeMovement : MonoBehaviour
             {
                 StopCoroutine(nameof(PerformDash));
                 isDashing = false;
+                if (dashTrailRenderer != null) dashTrailRenderer.emitting = false;
             }
 
             StartCoroutine(PerformTackleAttack());
@@ -208,6 +285,13 @@ public class PlayerCubeMovement : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (hitStunTimer > 0f)
+        {
+            UpdateMovementEffects(false, false);
+            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+            return;
+        }
+
         // 1. 衝撞攻擊突進：朝角色當前朝向筆直推進，垂直速度鎖定為 0
         if (isAttackDashing)
         {
@@ -308,6 +392,12 @@ public class PlayerCubeMovement : MonoBehaviour
         isAttackDashing = true;
         lastAttackTime = Time.time;
 
+        if (attackTrailRenderer != null)
+        {
+            attackTrailRenderer.Clear();
+            attackTrailRenderer.emitting = true;
+        }
+
         // 1. 關閉重力，確保突進途中高度完全不掉落
         rb.useGravity = false;
 
@@ -328,6 +418,10 @@ public class PlayerCubeMovement : MonoBehaviour
         // 6. 結束突進位移，恢復重力
         isAttackDashing = false;
         rb.useGravity = true;
+        if (attackTrailRenderer != null)
+        {
+            attackTrailRenderer.emitting = false;
+        }
 
         // 7. 等待攻擊後搖硬直結束
         float maxActionTime = Mathf.Max(attackDashDuration, hitboxDelay + hitboxActiveDuration);
@@ -365,6 +459,12 @@ public class PlayerCubeMovement : MonoBehaviour
         UpdateMovementEffects(false, false);
         isDashing = true;
         lastDashTime = Time.time;
+
+        if (dashTrailRenderer != null)
+        {
+            dashTrailRenderer.Clear();
+            dashTrailRenderer.emitting = true;
+        }
 
         // 播放衝刺音效
         if (sfxAudioSource != null && dashAudioClip != null)
@@ -422,6 +522,10 @@ public class PlayerCubeMovement : MonoBehaviour
         }
 
         isDashing = false;
+        if (dashTrailRenderer != null)
+        {
+            dashTrailRenderer.emitting = false;
+        }
     }
 
     private IEnumerator DisableInvincibilityAfterDelay(float delay)
@@ -615,12 +719,10 @@ public class PlayerCubeMovement : MonoBehaviour
         PlayJumpEffects();
     }
 
-    private void QuitGame()
+    public void ApplyHitStun(float duration)
     {
-#if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
-#endif
+        if (duration <= 0f) return;
+        hitStunTimer = Mathf.Max(hitStunTimer, duration);
+        UpdateMovementEffects(false, false);
     }
 }

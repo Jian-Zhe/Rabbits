@@ -15,6 +15,8 @@ public class BossBulletEmitter : MonoBehaviour
     [SerializeField] private Transform playerTarget;   // 留空會自動抓取玩家
     [SerializeField] private bool lockHorizontalOnly = true; // 是否只在水平面上朝向玩家 (忽略高度差)
     [SerializeField] private float detectionRange = 15f;     // 偵測到玩家的攻擊範圍
+    [SerializeField] private bool alwaysFireIgnoreRange = false; // 勾選後忽略距離限制持續發射
+    [SerializeField] private Vector3 fireOriginOffset = Vector3.zero; // 發射點位移（避免貼地發射立刻撞到地板）
 
     [Header("預製體引用")]
     [SerializeField] private GameObject bulletPrefab;
@@ -147,8 +149,10 @@ public class BossBulletEmitter : MonoBehaviour
         if (playerTarget == null)
         {
             FindPlayerTarget();
-            if (playerTarget == null) return false;
+            if (playerTarget == null) return alwaysFireIgnoreRange;
         }
+
+        if (alwaysFireIgnoreRange) return true;
 
         Vector3 diff = playerTarget.position - transform.position;
         if (lockHorizontalOnly)
@@ -254,10 +258,16 @@ public class BossBulletEmitter : MonoBehaviour
         bullet.Initialize(direction, speed);
     }
 
+    private Vector3 GetFireOrigin()
+    {
+        return transform.position + fireOriginOffset;
+    }
+
     #region 模式 1：朝玩家發射一字排
     public void FireHorizontalWall()
     {
-        Vector3 forward = GetDirectionToPlayer(transform.position);
+        Vector3 origin = GetFireOrigin();
+        Vector3 forward = GetDirectionToPlayer(origin);
         // 算出垂直於朝向玩家方向的橫向切線向量 (Right)
         Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
 
@@ -267,7 +277,7 @@ public class BossBulletEmitter : MonoBehaviour
         for (int i = 0; i < wallBulletCount; i++)
         {
             float offset = startOffset + (i * wallSpacing);
-            Vector3 spawnPos = transform.position + (right * offset);
+            Vector3 spawnPos = origin + (right * offset);
             SpawnBullet(spawnPos, forward, wallSpeed);
         }
     }
@@ -276,7 +286,7 @@ public class BossBulletEmitter : MonoBehaviour
     #region 模式 2：以玩家為中心發射扇形散彈
     public void FireFanSpread()
     {
-        Vector3 origin = transform.position;
+        Vector3 origin = GetFireOrigin();
         Vector3 forward = GetDirectionToPlayer(origin);
 
         float angleStep = (fanBulletCount > 1) ? fanTotalAngle / (fanBulletCount - 1) : 0f;
@@ -296,7 +306,7 @@ public class BossBulletEmitter : MonoBehaviour
     #region 模式 3：以玩家為中心左右擺動噴射波浪
     private IEnumerator FireSineWaveRoutine()
     {
-        Vector3 origin = transform.position;
+        Vector3 origin = GetFireOrigin();
         // 記錄發射起點時玩家的方向，整波掃射以此方向為中心線進行左右搖擺
         Vector3 baseForward = GetDirectionToPlayer(origin);
 
@@ -320,7 +330,7 @@ public class BossBulletEmitter : MonoBehaviour
     #region 模式 4：一圈圈向外擴大的扁平圓錐彈幕
     private IEnumerator FireExpandingConeRingsRoutine()
     {
-        Vector3 origin = transform.position;
+        Vector3 origin = GetFireOrigin();
         // 取得面向玩家的主前進方向向量
         Vector3 baseForward = GetDirectionToPlayer(origin);
 
@@ -367,7 +377,7 @@ public class BossBulletEmitter : MonoBehaviour
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.cyan;
-        Vector3 pos = transform.position;
+        Vector3 pos = GetFireOrigin();
         Vector3 forward = (playerTarget != null) ? GetDirectionToPlayer(pos) : transform.forward;
 
         Quaternion leftRot = Quaternion.AngleAxis(-fanTotalAngle * 0.5f, Vector3.up);

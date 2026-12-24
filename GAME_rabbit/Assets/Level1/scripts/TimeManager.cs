@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 public class TimeManager : MonoBehaviour
 {
@@ -12,13 +14,27 @@ public class TimeManager : MonoBehaviour
     [SerializeField] private AudioSource sfxAudioSource;     // 拖入玩家身上不勾選 Loop 的那顆 sfxAudioSource
     [SerializeField] private AudioClip slowTimeStartClip;    // 按下右鍵進入緩慢時間的音效
     [SerializeField] private AudioClip slowTimeEndClip;      // (選用) 退出緩慢時間恢復正常速度的音效
+    [SerializeField] private AudioClip slowTimeHeartbeatClip; // 慢動作期間循環播放的心跳音效
+    [Range(0f, 5f)] [SerializeField] private float slowTimeSfxVolume = 1.0f;
+    [Range(0f, 5f)] [SerializeField] private float heartbeatVolume = 0.7f;
     [Tooltip("勾選後，時間變慢時此音效依然維持原本的正常速度與音高播放")]
     [SerializeField] private bool ignoreTimeScale = true;
+
+    [Header("URP 子彈時間畫面特效")]
+    [SerializeField] private bool enableBulletTimeVfx = true;
+    [SerializeField] private float vfxFadeSpeed = 10f;
+    [Range(0f, 1f)] [SerializeField] private float maxVignetteIntensity = 0.45f;
+    [Range(0f, 1f)] [SerializeField] private float maxChromaticAberration = 0.65f;
+    [SerializeField] private Color slowMoTintColor = new Color(0.72f, 0.86f, 1.0f, 1f);
+    [Range(-100f, 0f)] [SerializeField] private float slowMoSaturation = -35f;
 
     private float targetTimeScale = 1.0f;
     private float defaultFixedDeltaTime;
     private bool isSlowing = false;
     private bool wasSlowingLastFrame = false; // 記錄上一幀是否處於時緩狀態
+    private AudioSource heartbeatSource;
+    private Volume bulletTimeVolume;
+    private VolumeProfile bulletTimeProfile;
 
     void Awake()
     {
@@ -27,10 +43,60 @@ public class TimeManager : MonoBehaviour
         {
             playerStamina = FindFirstObjectByType<PlayerStamina>();
         }
+
+        EnsureHeartbeatAudioSource();
+        EnsureBulletTimeVolume();
+    }
+
+    private void EnsureHeartbeatAudioSource()
+    {
+        if (heartbeatSource != null) return;
+        GameObject hbObj = new GameObject("BulletTime_HeartbeatAudio");
+        hbObj.transform.SetParent(transform, false);
+        heartbeatSource = hbObj.AddComponent<AudioSource>();
+        heartbeatSource.playOnAwake = false;
+        heartbeatSource.loop = true;
+        heartbeatSource.spatialBlend = 0f;
+        heartbeatSource.dopplerLevel = 0f;
+    }
+
+    private void EnsureBulletTimeVolume()
+    {
+        if (!enableBulletTimeVfx || bulletTimeVolume != null) return;
+
+        GameObject volObj = new GameObject("BulletTime_URP_Volume");
+        volObj.transform.SetParent(transform, false);
+        bulletTimeVolume = volObj.AddComponent<Volume>();
+        bulletTimeVolume.isGlobal = true;
+        bulletTimeVolume.priority = 50f;
+        bulletTimeVolume.weight = 0f;
+
+        bulletTimeProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+
+        Vignette vignette = bulletTimeProfile.Add<Vignette>(true);
+        vignette.color.Override(Color.black);
+        vignette.intensity.Override(maxVignetteIntensity);
+        vignette.smoothness.Override(0.35f);
+
+        ChromaticAberration chromatic = bulletTimeProfile.Add<ChromaticAberration>(true);
+        chromatic.intensity.Override(maxChromaticAberration);
+
+        ColorAdjustments colorAdj = bulletTimeProfile.Add<ColorAdjustments>(true);
+        colorAdj.colorFilter.Override(slowMoTintColor);
+        colorAdj.saturation.Override(slowMoSaturation);
+
+        bulletTimeVolume.profile = bulletTimeProfile;
     }
 
     void Update()
     {
+        // 若暫停選單或死亡畫面開啟中，交由 UnifiedLevelUiManager 控制 Time.timeScale = 0，不要覆寫回來
+        if (MiniProject.UI.UnifiedLevelUiManager.IsOverlayOpen)
+        {
+            SetHeartbeatPlaying(false);
+            return;
+        }
+
         // 按下滑鼠右鍵且精力足夠時啟動時緩
         if (Input.GetMouseButton(1) && playerStamina != null && playerStamina.CurrentStamina > 0f)
         {
@@ -57,12 +123,20 @@ public class TimeManager : MonoBehaviour
         if (isSlowing && !wasSlowingLastFrame)
         {
             PlaySlowTimeStartSound();
+            SetHeartbeatPlaying(true);
         }
         else if (!isSlowing && wasSlowingLastFrame)
         {
             PlaySlowTimeEndSound();
+            SetHeartbeatPlaying(false);
         }
         wasSlowingLastFrame = isSlowing;
+
+        if (bulletTimeVolume != null)
+        {
+            float targetWeight = (enableBulletTimeVfx && isSlowing) ? 1f : 0f;
+            bulletTimeVolume.weight = Mathf.MoveTowards(bulletTimeVolume.weight, targetWeight, vfxFadeSpeed * Time.unscaledDeltaTime);
+        }
 
         // 平滑縮放時間與物理步長
         if (Mathf.Abs(Time.timeScale - targetTimeScale) > 0.001f)
@@ -77,17 +151,35 @@ public class TimeManager : MonoBehaviour
         }
     }
 
+    private void SetHeartbeatPlaying(bool shouldPlay)
+    {
+        if (heartbeatSource == null) return;
+        if (shouldPlay && slowTimeHeartbeatClip != null)
+        {
+            heartbeatSource.clip = slowTimeHeartbeatClip;
+            heartbeatSource.volume = Mathf.Clamp01(heartbeatVolume);
+            if (!heartbeatSource.isPlaying)
+            {
+                heartbeatSource.Play();
+            }
+        }
+        else if (!shouldPlay && heartbeatSource.isPlaying)
+        {
+            heartbeatSource.Stop();
+        }
+    }
+
     private void PlaySlowTimeStartSound()
     {
         if (slowTimeStartClip == null) return;
 
         if (ignoreTimeScale)
         {
-            PlayUnscaledOneShot(slowTimeStartClip, 1.0f);
+            PlayUnscaledOneShot(slowTimeStartClip, slowTimeSfxVolume);
         }
         else if (sfxAudioSource != null)
         {
-            sfxAudioSource.PlayOneShot(slowTimeStartClip);
+            sfxAudioSource.PlayOneShot(slowTimeStartClip, slowTimeSfxVolume);
         }
     }
 
@@ -95,9 +187,13 @@ public class TimeManager : MonoBehaviour
     {
         if (slowTimeEndClip == null) return;
 
-        if (sfxAudioSource != null)
+        if (ignoreTimeScale)
         {
-            sfxAudioSource.PlayOneShot(slowTimeEndClip);
+            PlayUnscaledOneShot(slowTimeEndClip, slowTimeSfxVolume);
+        }
+        else if (sfxAudioSource != null)
+        {
+            sfxAudioSource.PlayOneShot(slowTimeEndClip, slowTimeSfxVolume);
         }
     }
 
@@ -123,5 +219,10 @@ public class TimeManager : MonoBehaviour
     {
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = defaultFixedDeltaTime;
+        SetHeartbeatPlaying(false);
+        if (bulletTimeProfile != null)
+        {
+            Destroy(bulletTimeProfile);
+        }
     }
 }

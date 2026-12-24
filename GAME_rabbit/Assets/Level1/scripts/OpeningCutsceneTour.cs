@@ -30,12 +30,26 @@ public class OpeningCutsceneTour : MonoBehaviour
     [Header("跳過設定")]
     [SerializeField] private bool allowSkip = true; // 允許按 ESC 或 空白鍵跳過導覽
 
+    public static bool IsCutscenePlaying { get; private set; }
+    public static int LastSkipFrame { get; private set; } = -1;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetCutsceneFlag()
+    {
+        IsCutscenePlaying = false;
+        LastSkipFrame = -1;
+    }
+
     private bool isPlaying = false;
     private Coroutine tourRoutine;
 
     void Start()
     {
-        if (waypoints.Count == 0) return;
+        if (waypoints.Count == 0)
+        {
+            IsCutscenePlaying = false;
+            return;
+        }
 
         // 若無指定導覽攝影機，先暫時使用 Main Camera
         if (cutsceneCamera == null && Camera.main != null)
@@ -44,6 +58,7 @@ public class OpeningCutsceneTour : MonoBehaviour
         }
 
         // 開場暫停玩家控制與原本的攝影機追蹤
+        IsCutscenePlaying = true;
         SetPlayerInputState(false);
 
         tourRoutine = StartCoroutine(PlayTourRoutine());
@@ -84,9 +99,21 @@ public class OpeningCutsceneTour : MonoBehaviour
             Quaternion startRot = cutsceneCamera.transform.rotation;
 
             Vector3 targetPos = wp.cameraPositionMarker.position;
+            Quaternion endRot = startRot;
+            if (wp.lookAtTarget != null)
+            {
+                Vector3 finalLookDir = wp.lookAtTarget.position - targetPos;
+                if (finalLookDir.sqrMagnitude > 0.001f)
+                {
+                    endRot = Quaternion.LookRotation(finalLookDir.normalized, Vector3.up);
+                }
+            }
+
+            Vector3 startEuler = startRot.eulerAngles;
+            Vector3 endEuler = endRot.eulerAngles;
             float elapsed = 0f;
 
-            // 1. 平滑飛行至目標航點
+            // 1. 平滑飛行至目標航點（分開插值 Yaw 與 Pitch 並鎖定 Roll = 0，避免 180 度轉向時畫面翻轉）
             while (elapsed < wp.travelDuration)
             {
                 elapsed += Time.unscaledDeltaTime; // 使用 unscaledDeltaTime，不受 timeScale 影響
@@ -97,21 +124,21 @@ public class OpeningCutsceneTour : MonoBehaviour
 
                 cutsceneCamera.transform.position = Vector3.Lerp(startPos, targetPos, smoothT);
 
-                // 隨時平滑轉向看向當前目標
                 if (wp.lookAtTarget != null)
                 {
-                    Vector3 lookDir = wp.lookAtTarget.position - cutsceneCamera.transform.position;
-                    if (lookDir.sqrMagnitude > 0.001f)
-                    {
-                        Quaternion targetRot = Quaternion.LookRotation(lookDir);
-                        cutsceneCamera.transform.rotation = Quaternion.Slerp(startRot, targetRot, smoothT);
-                    }
+                    float yaw = Mathf.LerpAngle(startEuler.y, endEuler.y, smoothT);
+                    float pitch = Mathf.LerpAngle(startEuler.x, endEuler.x, smoothT);
+                    cutsceneCamera.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
                 }
 
                 yield return null;
             }
 
             cutsceneCamera.transform.position = targetPos;
+            if (wp.lookAtTarget != null)
+            {
+                cutsceneCamera.transform.rotation = endRot;
+            }
 
             // 2. 在航點稍作停留
             if (wp.dwellTime > 0f)
@@ -125,6 +152,7 @@ public class OpeningCutsceneTour : MonoBehaviour
 
     private void SkipTour()
     {
+        LastSkipFrame = Time.frameCount;
         if (tourRoutine != null)
         {
             StopCoroutine(tourRoutine);
@@ -135,11 +163,20 @@ public class OpeningCutsceneTour : MonoBehaviour
     private void FinishTour()
     {
         isPlaying = false;
+        IsCutscenePlaying = false;
 
         // 還原並啟用原本的玩家控制與攝影機腳本
         SetPlayerInputState(true);
 
         Debug.Log("<color=green>[OpeningCutscene] 開場導覽結束，戰鬥開始！</color>");
+    }
+
+    private void OnDestroy()
+    {
+        if (isPlaying)
+        {
+            IsCutscenePlaying = false;
+        }
     }
 
     private void SetPlayerInputState(bool enable)

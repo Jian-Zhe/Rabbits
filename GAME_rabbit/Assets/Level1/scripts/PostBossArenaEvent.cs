@@ -52,6 +52,10 @@ public class PostBossArenaEvent : MonoBehaviour
     [SerializeField] private string targetSceneName = "BossArena";
     [SerializeField] private Vector3 centerPortalOffset = new Vector3(0f, 0.05f, 0f);
 
+    [Header("擊敗 Boss 後才顯示的場景物件")]
+    [SerializeField] private List<GameObject> revealAfterBossObjects = new List<GameObject>();
+    [SerializeField] private List<string> revealAfterBossObjectNames = new List<string>() { "Portal (3)" };
+
     [Header("過場運鏡設定（比照 OpeningManager）")]
     [Tooltip("攝影機要飛過去的錨點（建議放高處俯瞰圓柱，例如 (0, 30, -65)）")]
     [SerializeField] private Transform cutsceneCameraMarker;
@@ -70,10 +74,61 @@ public class PostBossArenaEvent : MonoBehaviour
     [SerializeField] private CameraController playerCameraScript;
     [SerializeField] private PlayerCubeMovement playerMovement;
 
+    [Header("風扇升起 / 塔樓持續音效設定 (ゴゴゴゴ)")]
+    [SerializeField] private AudioClip towerRiseSoundClip;
+    [Range(0f, 5f)] [SerializeField] private float towerRiseSoundVolume = 1.0f;
+    [Tooltip("不勾選：轉場結束時淡出停止；勾選：轉場結束後風扇塔仍會在 3D 空間持續發出聲音")]
+    [SerializeField] private bool keepPlayingOnTowerAfterTransition = false;
+    [SerializeField] private float transitionFadeOutDuration = 0.6f;
+    [SerializeField] private float towerAudioMinDistance = 12f;
+    [SerializeField] private float towerAudioMaxDistance = 80f;
+
     private bool hasTriggered = false;
     private readonly List<SpinningFan> spawnedFans = new List<SpinningFan>();
     private PlayerHealth playerHealth;
     private bool wasInvincibleBeforeCutscene = false;
+    private AudioSource towerAudioSource;
+
+    private void Awake()
+    {
+        ResolveRevealObjects();
+        SetRevealObjectsActive(false);
+    }
+
+    private void ResolveRevealObjects()
+    {
+        for (int i = 0; i < revealAfterBossObjectNames.Count; i++)
+        {
+            string objName = revealAfterBossObjectNames[i];
+            if (string.IsNullOrEmpty(objName)) continue;
+
+            GameObject found = GameObject.Find(objName);
+            if (found != null && !revealAfterBossObjects.Contains(found))
+            {
+                revealAfterBossObjects.Add(found);
+            }
+        }
+
+        for (int i = 0; i < revealAfterBossObjects.Count; i++)
+        {
+            GameObject obj = revealAfterBossObjects[i];
+            if (obj != null && !extraProtectedObjects.Contains(obj))
+            {
+                extraProtectedObjects.Add(obj);
+            }
+        }
+    }
+
+    private void SetRevealObjectsActive(bool active)
+    {
+        for (int i = 0; i < revealAfterBossObjects.Count; i++)
+        {
+            if (revealAfterBossObjects[i] != null)
+            {
+                revealAfterBossObjects[i].SetActive(active);
+            }
+        }
+    }
 
     [ContextMenu("測試觸發 Boss 戰後事件")]
     public void TriggerArenaEvent()
@@ -128,7 +183,8 @@ public class PostBossArenaEvent : MonoBehaviour
         Vector3 endPos = Vector3.zero;
         arenaContainer.transform.position = startPos;
 
-        // 5. 平滑升起圓柱
+        // 5. 平滑升起圓柱（同時開始播放升起音效）
+        StartTowerRiseAudio(arenaContainer);
         float elapsed = 0f;
         while (elapsed < riseDuration)
         {
@@ -139,6 +195,9 @@ public class PostBossArenaEvent : MonoBehaviour
             yield return null;
         }
         arenaContainer.transform.position = endPos;
+
+        // 顯示擊敗 Boss 後才出現的場景物件 (例如 Portal (3))
+        SetRevealObjectsActive(true);
 
         // 6. 啟動所有風扇旋轉，停留一下讓玩家看清楚機關
         foreach (SpinningFan fan in spawnedFans)
@@ -170,8 +229,71 @@ public class PostBossArenaEvent : MonoBehaviour
             }
         }
 
-        // 8. 恢復玩家控制與攝影機追蹤
+        // 8. 恢復玩家控制與攝影機追蹤，並依選項決定音效停止或轉為塔樓持續 3D 音效
+        FinalizeTowerRiseAudio();
         SetPlayerControl(true);
+    }
+
+    private void StartTowerRiseAudio(GameObject arenaContainer)
+    {
+        if (towerRiseSoundClip == null || arenaContainer == null) return;
+
+        GameObject audioObj = new GameObject("TowerRise_Audio");
+        audioObj.transform.SetParent(arenaContainer.transform, false);
+        audioObj.transform.position = circleCenter + Vector3.up * 2f;
+
+        towerAudioSource = audioObj.AddComponent<AudioSource>();
+        towerAudioSource.playOnAwake = false;
+        towerAudioSource.loop = true;
+        towerAudioSource.clip = towerRiseSoundClip;
+        towerAudioSource.volume = Mathf.Clamp01(towerRiseSoundVolume);
+        towerAudioSource.pitch = 1.0f;
+        towerAudioSource.spatialBlend = 0f; // 轉場運鏡期間用 2D 播放確保清晰
+        towerAudioSource.dopplerLevel = 0f;
+        towerAudioSource.Play();
+    }
+
+    private void FinalizeTowerRiseAudio()
+    {
+        if (towerAudioSource == null) return;
+
+        if (keepPlayingOnTowerAfterTransition)
+        {
+            // 轉為 3D 空間音效，讓風扇塔樓持續發出ゴゴゴゴ聲
+            towerAudioSource.spatialBlend = 1.0f;
+            towerAudioSource.rolloffMode = AudioRolloffMode.Logarithmic;
+            towerAudioSource.minDistance = Mathf.Max(0.5f, towerAudioMinDistance);
+            towerAudioSource.maxDistance = Mathf.Max(towerAudioSource.minDistance + 1f, towerAudioMaxDistance);
+            towerAudioSource.volume = Mathf.Clamp01(towerRiseSoundVolume);
+        }
+        else
+        {
+            StartCoroutine(FadeOutAndStopTowerAudioRoutine());
+        }
+    }
+
+    private IEnumerator FadeOutAndStopTowerAudioRoutine()
+    {
+        if (towerAudioSource == null) yield break;
+
+        float startVol = towerAudioSource.volume;
+        float duration = Mathf.Max(0.05f, transitionFadeOutDuration);
+        float elapsed = 0f;
+
+        while (elapsed < duration && towerAudioSource != null)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            towerAudioSource.volume = Mathf.Lerp(startVol, 0f, t);
+            yield return null;
+        }
+
+        if (towerAudioSource != null)
+        {
+            towerAudioSource.Stop();
+            Destroy(towerAudioSource.gameObject);
+            towerAudioSource = null;
+        }
     }
 
     private void ResolveReferences()

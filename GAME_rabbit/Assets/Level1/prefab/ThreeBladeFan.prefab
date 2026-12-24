@@ -239,7 +239,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9bdf76e6e99b224a8abd4e0968d4ac0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FallingHazardBlock
-  damage: 10
+  damage: 50
   staminaRewardOnDodge: 25
 --- !u!1 &1135390809234479993
 GameObject:
@@ -366,7 +366,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9bdf76e6e99b224a8abd4e0968d4ac0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FallingHazardBlock
-  damage: 10
+  damage: 50
   staminaRewardOnDodge: 25
 --- !u!1 &1527047259976047677
 GameObject:
@@ -493,7 +493,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9bdf76e6e99b224a8abd4e0968d4ac0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FallingHazardBlock
-  damage: 10
+  damage: 50
   staminaRewardOnDodge: 25
 --- !u!1 &4980257172292298049
 GameObject:
