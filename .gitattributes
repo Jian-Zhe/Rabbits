@@ -153,5 +153,6 @@
 *.a                     lfs
 *.skel.bytes            lfs
 
-# Pre-baked lighting assets
+# Pre-baked lighting & binary terrain assets
 LightingData.asset      binary
+TerrainData.asset       binary

@@ -271,7 +271,8 @@ namespace MiniProject.Village
         public float SampleSolidGroundHeight(Vector3 worldPos, Transform ignoreRoot = null)
         {
             float bestY = -100f;
-            if (terrain != null)
+            bool hasValidTerrain = terrain != null && terrain.terrainData != null;
+            if (hasValidTerrain)
             {
                 bestY = terrain.SampleHeight(worldPos) + terrain.transform.position.y;
             }
@@ -290,7 +291,7 @@ namespace MiniProject.Village
                 if (waterMeshObject != null && col.transform.IsChildOf(waterMeshObject.transform)) continue;
 
                 // Ignore tall tree foliage canopies way overhead (> 14m above terrain) so boats/shores don't think canopy is land
-                if (terrain != null && hits[i].point.y > bestY + 12f && col.name.IndexOf("Tree", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                if (hasValidTerrain && hits[i].point.y > bestY + 12f && col.name.IndexOf("Tree", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     continue;
 
                 if (hits[i].point.y > bestY)

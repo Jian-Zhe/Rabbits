@@ -11,5 +11,5 @@ AssetOrigin:
   productId: 166022
   packageName: PolyArt - Ancient Village Pack
   packageVersion: 1.0
-  assetPath: Assets/POLYART_Ancient Village/Settings/UniversalRenderPipelineAsset_Renderer.asset
+  assetPath: Assets/External/Village/Settings/UniversalRenderPipelineAsset_Renderer.asset
   uploadId: 365063

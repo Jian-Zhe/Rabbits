@@ -94,5 +94,5 @@ AssetOrigin:
   productId: 166022
   packageName: PolyArt - Ancient Village Pack
   packageVersion: 1.0
-  assetPath: Assets/POLYART_Ancient Village/Scenes/PA_AncientVillageDay/Lightmap-312_comp_light.exr
+  assetPath: Assets/External/Village/Scenes/PA_AncientVillageDay/Lightmap-312_comp_light.exr
   uploadId: 365063

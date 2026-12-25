@@ -28,6 +28,8 @@ namespace MiniProject.Player
         [SerializeField] private float cameraTransitionSpeed = 12f;
 
         [Header("Procedural Polish")]
+        [SerializeField] private bool rotateModelToMoveDirection = true;
+        [SerializeField] private float modelTurnSpeed = 14f;
         [SerializeField] private float maxAirPitchTilt = 10f;
         [SerializeField] private float maxTurnBank = 7f;
         [SerializeField] private float maxStrafeBank = 5.5f;
@@ -44,6 +46,7 @@ namespace MiniProject.Player
         private float smoothedMoveY;
         private float lastYaw;
         private float lastWorldY;
+        private float currentModelLocalYaw;
         private float currentBank;
         private float currentPitchTilt;
 
@@ -183,14 +186,22 @@ namespace MiniProject.Player
             if (Mathf.Abs(targetX) < 0.03f) targetX = 0f;
             if (Mathf.Abs(targetY) < 0.03f) targetY = 0f;
 
-            smoothedMoveX = Mathf.Lerp(smoothedMoveX, targetX, smoothRate);
-            smoothedMoveY = Mathf.Lerp(smoothedMoveY, targetY, smoothRate);
+            // When the rabbit model rotates to face the movement direction (matching Level1_Main),
+            // drive the Animator with forward speed rather than strafe/backpedal blend axes.
+            bool turnModelTowardMove = rotateModelToMoveDirection && !isBoatCameraMode;
+            float animMoveX = turnModelTowardMove ? 0f : targetX;
+            float animMoveY = turnModelTowardMove
+                ? (horizontalSpeed > 0.05f ? Mathf.Clamp(horizontalSpeed / 6f, 0f, 1.6f) : 0f)
+                : targetY;
+
+            smoothedMoveX = Mathf.Lerp(smoothedMoveX, animMoveX, smoothRate);
+            smoothedMoveY = Mathf.Lerp(smoothedMoveY, animMoveY, smoothRate);
 
             if (rabbitAnimator != null && rabbitAnimator.runtimeAnimatorController != null)
             {
                 rabbitAnimator.SetFloat(HashSpeed, smoothedSpeed, animBlendDampTime, dt);
-                rabbitAnimator.SetFloat(HashMoveX, targetX, animBlendDampTime, dt);
-                rabbitAnimator.SetFloat(HashMoveY, targetY, animBlendDampTime, dt);
+                rabbitAnimator.SetFloat(HashMoveX, animMoveX, animBlendDampTime, dt);
+                rabbitAnimator.SetFloat(HashMoveY, animMoveY, animBlendDampTime, dt);
                 rabbitAnimator.SetFloat(HashVerticalVelocity, verticalVelocity, 0.06f, dt);
                 rabbitAnimator.SetBool(HashIsGrounded, isGrounded);
                 rabbitAnimator.SetBool(HashIsSprinting, isSprinting && smoothedSpeed > 0.3f);
@@ -209,15 +220,35 @@ namespace MiniProject.Player
                 float yawDelta = Mathf.DeltaAngle(lastYaw, curYaw);
                 lastYaw = curYaw;
 
-                float turnBank = Mathf.Clamp(-yawDelta * 0.65f, -maxTurnBank, maxTurnBank) * Mathf.Clamp01(smoothedSpeed / 3f);
-                float strafeBank = Mathf.Clamp(-smoothedMoveX * maxStrafeBank, -maxStrafeBank, maxStrafeBank);
+                float modelYawDelta = 0f;
+                if (turnModelTowardMove)
+                {
+                    if (!isThirdPerson)
+                    {
+                        currentModelLocalYaw = Mathf.LerpAngle(currentModelLocalYaw, 0f, 1f - Mathf.Exp(-dt * modelTurnSpeed));
+                    }
+                    else if (localMoveDir.sqrMagnitude > 0.01f && horizontalSpeed > 0.05f)
+                    {
+                        float targetLocalYaw = Mathf.Atan2(localMoveDir.x, localMoveDir.y) * Mathf.Rad2Deg;
+                        float nextYaw = Mathf.LerpAngle(currentModelLocalYaw, targetLocalYaw, 1f - Mathf.Exp(-dt * modelTurnSpeed));
+                        modelYawDelta = Mathf.DeltaAngle(currentModelLocalYaw, nextYaw);
+                        currentModelLocalYaw = nextYaw;
+                    }
+                }
+                else
+                {
+                    currentModelLocalYaw = Mathf.LerpAngle(currentModelLocalYaw, 0f, 1f - Mathf.Exp(-dt * modelTurnSpeed));
+                }
+
+                float turnBank = Mathf.Clamp(-(yawDelta + modelYawDelta) * 0.65f, -maxTurnBank, maxTurnBank) * Mathf.Clamp01(smoothedSpeed / 3f);
+                float strafeBank = turnModelTowardMove ? 0f : Mathf.Clamp(-smoothedMoveX * maxStrafeBank, -maxStrafeBank, maxStrafeBank);
                 float targetBank = Mathf.Clamp(turnBank + strafeBank, -(maxTurnBank + 2f), maxTurnBank + 2f);
                 float targetPitch = isGrounded ? 0f : Mathf.Clamp(-verticalVelocity * 1.4f, -maxAirPitchTilt, maxAirPitchTilt);
 
                 float rotSmooth = 1f - Mathf.Exp(-dt * 10f);
                 currentBank = Mathf.Lerp(currentBank, targetBank, rotSmooth);
                 currentPitchTilt = Mathf.Lerp(currentPitchTilt, targetPitch, rotSmooth);
-                rabbitVisualRoot.localRotation = Quaternion.Euler(currentPitchTilt, 0f, currentBank);
+                rabbitVisualRoot.localRotation = Quaternion.Euler(currentPitchTilt, currentModelLocalYaw, currentBank);
             }
         }
 
