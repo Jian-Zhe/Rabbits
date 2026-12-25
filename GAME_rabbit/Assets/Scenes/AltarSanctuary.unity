@@ -12292,6 +12292,8 @@ MonoBehaviour:
   thirdPersonHeightBias: 0.14
   cameraCollisionRadius: 0.16
   cameraTransitionSpeed: 12
+  rotateModelToMoveDirection: 1
+  modelTurnSpeed: 14
   maxAirPitchTilt: 10
   maxTurnBank: 7
   maxStrafeBank: 5.5
@@ -49941,6 +49943,64 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7496201315073426407, guid: 17aa0fb53545bd244975203542d39ad9, type: 3}
   m_PrefabInstance: {fileID: 1998090848}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2010905984
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2010905986}
+  - component: {fileID: 2010905985}
+  m_Layer: 0
+  m_Name: Altar_Intro_Cutscene
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2010905985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2010905984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a4c431e0f34b074aa2968379345a2e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Cutscene.AltarSanctuaryIntroCutscene
+  playOnlyInAct1: 0
+  allowSkipWithSpace: 1
+  armillaryTarget: {fileID: 1779617064}
+  portalSurfaceMaterial: {fileID: 2100000, guid: aebc020501580904aad91583c05fb2ea, type: 2}
+  ceilingPortalHeightOverride: 8.05
+  roomGazeDuration: 1.8
+  portalOpenDuration: 1.4
+  fallDuration: 1.15
+  landSettleDuration: 0.65
+  panToSphereDuration: 2.6
+  sphereHoldDuration: 0.8
+  portalMaxRadius: 2.3
+  portalSpinSpeed: 95
+  portalGlowColor: {r: 0.58, g: 0.88, b: 1, a: 1}
+--- !u!4 &2010905986
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2010905984}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2011912381
 GameObject:
   m_ObjectHideFlags: 0
@@ -53183,3 +53243,4 @@ SceneRoots:
   - {fileID: 309036517}
   - {fileID: 325861340}
   - {fileID: 1587311045}
+  - {fileID: 2010905986}

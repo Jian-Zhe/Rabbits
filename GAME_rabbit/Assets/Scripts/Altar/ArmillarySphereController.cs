@@ -1130,7 +1130,9 @@ namespace MiniProject.Altar
             }
 
             // Animate clear high-contrast center reticle
-            bool showReticle = Cursor.lockState == CursorLockMode.Locked && !UnifiedLevelUiManager.IsOverlayOpen;
+            bool canPlayerMove = !MiniProject.Cutscene.AltarSanctuaryIntroCutscene.IsPlaying
+                && (playerController == null || !playerController.InputLocked);
+            bool showReticle = canPlayerMove && Cursor.lockState == CursorLockMode.Locked && !UnifiedLevelUiManager.IsOverlayOpen;
             if (reticleRingRT != null)
             {
                 if (reticleRingRT.gameObject.activeSelf != showReticle)
@@ -1892,6 +1894,8 @@ namespace MiniProject.Altar
             RectTransform dotRt = dotObj.GetComponent<RectTransform>();
             dotRt.anchorMin = dotRt.anchorMax = new Vector2(0.5f, 0.5f);
             dotRt.sizeDelta = new Vector2(7f, 7f);
+
+            retObj.SetActive(false);
 
             // Close-range Pickup / Insert Prompt Pill ONLY
             actionPromptPill = CreatePill("KingRing_Action_Prompt", cObj.transform,

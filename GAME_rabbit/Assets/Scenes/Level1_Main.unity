@@ -62240,7 +62240,7 @@ MonoBehaviour:
   hitSoundVolume: 0.1
   enableHitCameraShake: 1
   hitCameraShakeStress: 0.6
-  showGizmos: 1
+  showGizmos: 0
   showInGameVisual: 0
   hitboxColor: {r: 1, g: 0, b: 0, a: 0.4}
 --- !u!65 &488424458
