@@ -25,6 +25,13 @@ public class PlayerHealth : MonoBehaviour
 
     public bool IsInvincible => isInvincible || Time.time < hitInvincibleUntil;
     public float CurrentHealth => currentHealth;
+    public float MaxHealth => maxHealth;
+
+    public void SetMaxAndCurrentHealth(float value)
+    {
+        maxHealth = Mathf.Max(1f, value);
+        currentHealth = maxHealth;
+    }
 
     void Awake()
     {

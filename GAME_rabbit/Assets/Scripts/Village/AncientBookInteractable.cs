@@ -65,6 +65,7 @@ namespace MiniProject.Village
 
         private BookState bookState = BookState.OnGround;
         private bool takeBookOnClose;
+        private bool isViewingPedestalHint;
         private bool isPlacingAnimation;
 
         private PlayerController playerController;
@@ -229,15 +230,36 @@ namespace MiniProject.Village
 
             if (bookState == BookState.OnGround)
             {
-                bool focused = CheckTargetGaze(transform.position + Vector3.up * 0.12f, interactRange);
-                IsBookFocused = focused;
-                UpdateRimGlow(focused ? 1.35f : 0f);
-                SetPrompt(focused, "[E]  翻閱並帶走");
+                bool focusedBook = CheckTargetGaze(transform.position + Vector3.up * 0.12f, interactRange);
+                bool lookingAtPedestal = !focusedBook && pedestalTransform != null &&
+                    CheckTargetGaze(pedestalTransform.position + Vector3.up * 0.65f, pedestalInteractRange);
 
-                if (focused && Time.unscaledTime >= openCooldownUntil && WasEKeyPressed())
+                IsBookFocused = focusedBook || lookingAtPedestal;
+                UpdateRimGlow(focusedBook ? 1.35f : 0f);
+
+                if (focusedBook)
                 {
-                    takeBookOnClose = true;
-                    OpenBook();
+                    SetPrompt(true, "[E]  翻閱並帶走");
+                    if (Time.unscaledTime >= openCooldownUntil && WasEKeyPressed())
+                    {
+                        takeBookOnClose = true;
+                        isViewingPedestalHint = false;
+                        OpenBook();
+                    }
+                }
+                else if (lookingAtPedestal)
+                {
+                    SetPrompt(true, "[E]  查看祭壇");
+                    if (Time.unscaledTime >= openCooldownUntil && WasEKeyPressed())
+                    {
+                        takeBookOnClose = false;
+                        isViewingPedestalHint = true;
+                        OpenPedestalHint();
+                    }
+                }
+                else
+                {
+                    SetPrompt(false, "");
                 }
             }
             else if (bookState == BookState.Carried)
@@ -246,11 +268,20 @@ namespace MiniProject.Village
                 bool lookingAtPedestal = pedestalTransform != null &&
                     CheckTargetGaze(pedestalTransform.position + Vector3.up * 0.65f, pedestalInteractRange);
                 IsBookFocused = lookingAtPedestal;
-                SetPrompt(lookingAtPedestal, "[E]  放上祭壇");
+                SetPrompt(lookingAtPedestal, "[E] 查看祭壇   [F] 放上古籍");
 
-                if (lookingAtPedestal && Time.unscaledTime >= openCooldownUntil && WasEKeyPressed())
+                if (lookingAtPedestal && Time.unscaledTime >= openCooldownUntil)
                 {
-                    StartCoroutine(PlaceBookOnPedestalRoutine());
+                    if (WasEKeyPressed())
+                    {
+                        takeBookOnClose = false;
+                        isViewingPedestalHint = true;
+                        OpenPedestalHint();
+                    }
+                    else if (WasFKeyPressed())
+                    {
+                        StartCoroutine(PlaceBookOnPedestalRoutine());
+                    }
                 }
             }
             else // PlacedOnPedestal (still readable if looked at closely)
@@ -263,6 +294,7 @@ namespace MiniProject.Village
                 if (focused && Time.unscaledTime >= openCooldownUntil && WasEKeyPressed())
                 {
                     takeBookOnClose = false;
+                    isViewingPedestalHint = false;
                     OpenBook();
                 }
             }
@@ -464,12 +496,31 @@ namespace MiniProject.Village
             Destroy(fx, 2.2f);
         }
 
+        private void OpenPedestalHint()
+        {
+            if (IsBookOpen) return;
+            pages = new[]
+            {
+                new StoryPage(
+                    "中 央 祭 壇",
+                    "封印傳送門的石台",
+                    "傳說中這個祭壇封印著前往月球的傳送門，並且月球上有著能實現任何願望的機器，只是誰都不知道如何啟動這個祭壇...",
+                    emphasizeHeadline: false)
+            };
+            OpenModalWithCurrentPages();
+        }
+
         private void OpenBook()
         {
+            if (IsBookOpen) return;
             StoryContentData.Reload();
             pages = StoryContentData.AncientBookPages;
             if (pages == null || pages.Length == 0) return;
+            OpenModalWithCurrentPages();
+        }
 
+        private void OpenModalWithCurrentPages()
+        {
             IsBookOpen = true;
             IsBookFocused = false;
             pageIndex = 0;
@@ -504,7 +555,7 @@ namespace MiniProject.Village
             if (pageCountTxt != null) pageCountTxt.text = $"{pageIndex + 1} / {pages.Length}";
             bool isLast = pageIndex >= pages.Length - 1;
             if (nextBtnTxt != null)
-                nextBtnTxt.text = isLast ? (takeBookOnClose ? "帶 走 古 籍" : "闔 上 書 本") : "下 一 頁";
+                nextBtnTxt.text = isLast ? (isViewingPedestalHint ? "離 開" : (takeBookOnClose ? "帶 走 古 籍" : "闔 上 書 本")) : "下 一 頁";
 
             if (cardRT != null)
             {
@@ -536,6 +587,7 @@ namespace MiniProject.Village
             openCooldownUntil = Time.unscaledTime + 0.20f;
 
             if (readerPanel != null) readerPanel.SetActive(false);
+            isViewingPedestalHint = false;
 
             if (takeBookOnClose && bookState == BookState.OnGround)
             {
@@ -556,7 +608,15 @@ namespace MiniProject.Village
             if (promptObj == null) return;
             if (promptObj.activeSelf != visible) promptObj.SetActive(visible);
             if (visible && promptLabel != null && promptLabel.text != text)
+            {
                 promptLabel.text = text;
+                RectTransform rt = promptObj.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    float w = Mathf.Max(220f, promptLabel.preferredWidth + 44f);
+                    rt.sizeDelta = new Vector2(w, rt.sizeDelta.y);
+                }
+            }
         }
 
         private void UpdateRimGlow(float targetIntensity)
@@ -625,6 +685,7 @@ namespace MiniProject.Village
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 96f), new Vector2(220f, 44f),
                 new Color(0.05f, 0.06f, 0.10f, 0.88f), GoldBorder);
             promptLabel = CreateText("Label", promptObj.transform, "[E]  翻閱", 20, FontStyle.Bold, GoldTitle, TextAnchor.MiddleCenter);
+            promptLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             StretchFull(promptLabel.rectTransform);
             promptObj.SetActive(false);
 
@@ -783,6 +844,14 @@ namespace MiniProject.Village
             if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) return true;
 #endif
             return Input.GetKeyDown(KeyCode.E);
+        }
+
+        private static bool WasFKeyPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) return true;
+#endif
+            return Input.GetKeyDown(KeyCode.F);
         }
 
         private static bool WasAdvancePressed()

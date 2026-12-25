@@ -14,8 +14,8 @@ namespace MiniProject.GameFlow
     /// <summary>
     /// Global stage & transition test God Keys (keys 1-9, 0 — EVERY key jumps directly to the final step before clearing!):
     ///   0 : 重置進度並返回初始主畫面（點「開始遊戲」進入 Level 1 前兔子王國小島）
-    ///   1 : Level1_Main 出口傳送門前（走一步即進 BossArena）
-    ///   2 : 直接傳送至創世祭壇 AltarSanctuary（第一階段 Act1_TailOnly）
+    ///   1 : RabbitKingdom_Night 老國王旁邊（可與老國王對話及拿取身旁古籍）
+    ///   2 : 將 Level1_Main 玩家血量調到 1000（若不在 Level1_Main 會先載入場景再套用）
     ///   3 : AltarSanctuary 第一階段（調短尾巴並走出拱門回主畫面）
     ///   4 : 主畫面（已設定短尾狀態，點「開始遊戲」進入 Level 2 前兔子王國中央島）
     ///   5 : RabbitKingdom_Night 中央廣場傳送門前（走一步即進下一關；已在王國時保留當前階段目標）
@@ -30,7 +30,8 @@ namespace MiniProject.GameFlow
         {
             None,
             TeleportNearBossExitPortal,
-            TeleportNearLevel1ExitPortal,
+            TeleportNearOldKing,
+            SetLevel1PlayerHealth1000,
             TeleportNearVillagePortal,
             AlignLevel2_1Portal,
             UnlockLevel2_2FinalJump
@@ -74,7 +75,7 @@ namespace MiniProject.GameFlow
 
             Debug.Log(
                 "<color=cyan>[GodKeys 1-9, 0 已啟用]</color> " +
-                "1:Level1(再按到出口) | 2:直傳祭壇AltarSanctuary | 3:祭壇1(短尾) | 4:主畫面(已設短尾) | " +
+                "1:兔子王國老國王旁 | 2:Level1玩家血量1000 | 3:祭壇1(短尾) | 4:主畫面(已設短尾) | " +
                 "5:兔子王國(再按到傳送門) | 6:Level2-1(再按對齊傳送門) | 7:Level2-2(再按直達通關) | " +
                 "8:祭壇2(修改世界規則) | 9:主畫面(已解鎖國王) | 0:重置進度回主畫面");
         }
@@ -105,28 +106,35 @@ namespace MiniProject.GameFlow
         private void HandleKey1()
         {
             string active = SceneManager.GetActiveScene().name;
-            if (active == "Level1_Main")
+            if (active == "RabbitKingdom_Night")
             {
-                TeleportLevel1PlayerToScenePortal("BossArena", "[GodKey 1] Level 1 出口傳送門前");
+                TeleportPlayerNearOldKing();
             }
             else
             {
                 PrepareTransition();
-                pendingAction = PendingPostLoadAction.TeleportNearLevel1ExitPortal;
-                ShowToast("[GodKey 1] Level 1 出口傳送門前");
-                SceneManager.LoadScene("Level1_Main");
+                GameProgressState.TailSetToShort = false;
+                pendingAction = PendingPostLoadAction.TeleportNearOldKing;
+                ShowToast("[GodKey 1] 兔子王國老國王旁");
+                SceneManager.LoadScene("RabbitKingdom_Night");
             }
         }
 
         private void HandleKey2()
         {
-            PrepareTransition();
-            pendingAction = PendingPostLoadAction.None;
-            GameProgressState.Level2Cleared = false;
-            GameProgressState.NextAltarVisitStage = AltarVisitStage.Act1_TailOnly;
-            GameProgressState.HasExplicitAltarVisitStage = true;
-            ShowToast("[GodKey 2] 直接傳送至創世祭壇 (AltarSanctuary)");
-            SceneManager.LoadScene("AltarSanctuary");
+            string active = SceneManager.GetActiveScene().name;
+            if (active == "Level1_Main")
+            {
+                ApplyLevel1PlayerHealth1000();
+            }
+            else
+            {
+                PrepareTransition();
+                GameProgressState.TailSetToShort = false;
+                pendingAction = PendingPostLoadAction.SetLevel1PlayerHealth1000;
+                ShowToast("[GodKey 2] 載入 Level1_Main 並將玩家血量調到 1000");
+                SceneManager.LoadScene("Level1_Main");
+            }
         }
 
         private void HandleKey3()
@@ -270,10 +278,13 @@ namespace MiniProject.GameFlow
                 TeleportLevel1PlayerToScenePortal("AltarSanctuary",
                     "[GodKey 2] 已瞬移至 BossArena 出口傳送門前（往前走入即可進入創世祭壇）");
             }
-            else if (act == PendingPostLoadAction.TeleportNearLevel1ExitPortal)
+            else if (act == PendingPostLoadAction.TeleportNearOldKing)
             {
-                TeleportLevel1PlayerToScenePortal("BossArena",
-                    "[GodKey 1] 已瞬移至 Level 1 出口傳送門前（往前走入即可進入 BossArena）");
+                TeleportPlayerNearOldKing();
+            }
+            else if (act == PendingPostLoadAction.SetLevel1PlayerHealth1000)
+            {
+                ApplyLevel1PlayerHealth1000();
             }
             else if (act == PendingPostLoadAction.TeleportNearVillagePortal)
             {
@@ -356,6 +367,59 @@ namespace MiniProject.GameFlow
             }
             Physics.SyncTransforms();
             ShowToast(toastMsg);
+        }
+
+        private void ApplyLevel1PlayerHealth1000()
+        {
+            PlayerHealth hp = FindAnyObjectByType<PlayerHealth>();
+            if (hp == null)
+            {
+                ShowToast("找不到 PlayerHealth 元件");
+                return;
+            }
+            hp.SetMaxAndCurrentHealth(1000f);
+            ShowToast("[GodKey 2] Level1_Main 玩家血量已調為 1000");
+        }
+
+        private void TeleportPlayerNearOldKing()
+        {
+            PlayerController pc = FindAnyObjectByType<PlayerController>();
+            GameObject kingObj = GameObject.Find("NPC_OldKing_Rabbit");
+            if (kingObj == null)
+            {
+                VillageRabbitNpc[] npcs = FindObjectsByType<VillageRabbitNpc>(FindObjectsInactive.Exclude);
+                for (int i = 0; i < npcs.Length; i++)
+                {
+                    if (npcs[i] != null && npcs[i].name.Contains("OldKing"))
+                    {
+                        kingObj = npcs[i].gameObject;
+                        break;
+                    }
+                }
+            }
+            if (pc == null || kingObj == null)
+            {
+                ShowToast("找不到老國王位置");
+                return;
+            }
+
+            Vector3 kPos = kingObj.transform.position;
+            Vector3 offset = kingObj.transform.forward * 2.6f + kingObj.transform.right * 0.8f;
+            offset.y = 0f;
+            if (offset.sqrMagnitude < 0.1f) offset = new Vector3(0f, 0f, 2.6f);
+
+            Vector3 dest = kPos + offset;
+            if (Physics.Raycast(dest + Vector3.up * 10f, Vector3.down, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                dest.y = hit.point.y + 0.12f;
+            }
+
+            Vector3 lookDir = kPos - dest;
+            lookDir.y = 0f;
+            float yaw = lookDir.sqrMagnitude > 0.01f ? Mathf.Atan2(lookDir.x, lookDir.z) * Mathf.Rad2Deg : 0f;
+            pc.Teleport(dest, Quaternion.Euler(0f, yaw, 0f));
+            pc.SetLookAngles(yaw, -4f);
+            ShowToast("[GodKey 1] 已瞬移至兔子王國老國王旁");
         }
 
         private void TeleportPlayerNearVillagePortal()
