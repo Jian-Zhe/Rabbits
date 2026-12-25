@@ -350,6 +350,7 @@ namespace MiniProject.UI
         {
             Time.timeScale = 1f;
             IsOverlayOpen = false;
+            GameProgressState.ResetAllProgress();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

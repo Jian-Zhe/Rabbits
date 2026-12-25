@@ -883,6 +883,7 @@ namespace MiniProject.GameFlow
         public void QuitGame()
         {
             Time.timeScale = 1f;
+            GameProgressState.ResetAllProgress();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

@@ -39258,7 +39258,7 @@ MonoBehaviour:
     scale: 1
     initialAngleOffset: 20
   centerPortalPrefab: {fileID: 2654411445779679130, guid: c13a6097d3826c0498f67597bf545b00, type: 3}
-  targetSceneName: BossArena
+  targetSceneName: AltarSanctuary
   centerPortalOffset: {x: 0, y: 0, z: 0}
   revealAfterBossObjects: []
   revealAfterBossObjectNames:

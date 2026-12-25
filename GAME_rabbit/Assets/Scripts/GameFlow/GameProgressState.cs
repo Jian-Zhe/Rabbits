@@ -33,7 +33,7 @@ namespace MiniProject.GameFlow
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetTransientStatics()
         {
-            NextAltarVisitStage = AltarVisitStage.Act1_TailOnly;
+            ResetAllProgress();
             HasExplicitAltarVisitStage = false;
         }
 

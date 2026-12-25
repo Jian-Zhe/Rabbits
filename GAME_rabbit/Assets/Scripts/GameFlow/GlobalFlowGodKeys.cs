@@ -15,7 +15,7 @@ namespace MiniProject.GameFlow
     /// Global stage & transition test God Keys (keys 1-9, 0 — EVERY key jumps directly to the final step before clearing!):
     ///   0 : 重置進度並返回初始主畫面（點「開始遊戲」進入 Level 1 前兔子王國小島）
     ///   1 : Level1_Main 出口傳送門前（走一步即進 BossArena）
-    ///   2 : BossArena 出口傳送門前（走一步即進創世祭壇 Act 1）
+    ///   2 : 直接傳送至創世祭壇 AltarSanctuary（第一階段 Act1_TailOnly）
     ///   3 : AltarSanctuary 第一階段（調短尾巴並走出拱門回主畫面）
     ///   4 : 主畫面（已設定短尾狀態，點「開始遊戲」進入 Level 2 前兔子王國中央島）
     ///   5 : RabbitKingdom_Night 中央廣場傳送門前（走一步即進下一關；已在王國時保留當前階段目標）
@@ -74,7 +74,7 @@ namespace MiniProject.GameFlow
 
             Debug.Log(
                 "<color=cyan>[GodKeys 1-9, 0 已啟用]</color> " +
-                "1:Level1(再按到出口) | 2:Boss出口前 | 3:祭壇1(短尾) | 4:主畫面(已設短尾) | " +
+                "1:Level1(再按到出口) | 2:直傳祭壇AltarSanctuary | 3:祭壇1(短尾) | 4:主畫面(已設短尾) | " +
                 "5:兔子王國(再按到傳送門) | 6:Level2-1(再按對齊傳送門) | 7:Level2-2(再按直達通關) | " +
                 "8:祭壇2(修改世界規則) | 9:主畫面(已解鎖國王) | 0:重置進度回主畫面");
         }
@@ -120,18 +120,13 @@ namespace MiniProject.GameFlow
 
         private void HandleKey2()
         {
-            string active = SceneManager.GetActiveScene().name;
-            if (active == "BossArena")
-            {
-                TeleportLevel1PlayerToScenePortal("AltarSanctuary", "[GodKey 2] 已瞬移至 BossArena 出口傳送門前（往創世祭壇）");
-            }
-            else
-            {
-                PrepareTransition();
-                pendingAction = PendingPostLoadAction.TeleportNearBossExitPortal;
-                ShowToast("[GodKey 2] 載入 BossArena 並瞬移至出口傳送門前（往創世祭壇）");
-                SceneManager.LoadScene("BossArena");
-            }
+            PrepareTransition();
+            pendingAction = PendingPostLoadAction.None;
+            GameProgressState.Level2Cleared = false;
+            GameProgressState.NextAltarVisitStage = AltarVisitStage.Act1_TailOnly;
+            GameProgressState.HasExplicitAltarVisitStage = true;
+            ShowToast("[GodKey 2] 直接傳送至創世祭壇 (AltarSanctuary)");
+            SceneManager.LoadScene("AltarSanctuary");
         }
 
         private void HandleKey3()
@@ -296,13 +291,14 @@ namespace MiniProject.GameFlow
             }
         }
 
-        private void TeleportLevel1PlayerToScenePortal(string expectedTargetScene, string toastMsg)
+        private void TeleportLevel1PlayerToScenePortal(string expectedTargetScene, string toastMsg, bool includeInactiveAndActivate = false)
         {
             PlayerCubeMovement l1Player = FindAnyObjectByType<PlayerCubeMovement>();
             if (l1Player == null) return;
 
             GamePortal targetPortal = null;
-            GamePortal[] portals = FindObjectsByType<GamePortal>(FindObjectsInactive.Exclude);
+            GamePortal[] portals = FindObjectsByType<GamePortal>(
+                includeInactiveAndActivate ? FindObjectsInactive.Include : FindObjectsInactive.Exclude);
             for (int i = 0; i < portals.Length; i++)
             {
                 if (portals[i] != null && portals[i].IsLoadSceneMode)
@@ -316,10 +312,23 @@ namespace MiniProject.GameFlow
                 }
             }
 
+            if (targetPortal == null && includeInactiveAndActivate && portals.Length > 0)
+            {
+                targetPortal = portals[0];
+            }
+
             if (targetPortal == null)
             {
                 ShowToast("此場景找不到跨場景傳送門");
                 return;
+            }
+
+            if (includeInactiveAndActivate)
+            {
+                if (!targetPortal.gameObject.activeSelf)
+                    targetPortal.gameObject.SetActive(true);
+                if (!string.IsNullOrEmpty(expectedTargetScene))
+                    targetPortal.ConfigureLoadScene(expectedTargetScene);
             }
 
             Vector3 pPos = targetPortal.transform.position;
