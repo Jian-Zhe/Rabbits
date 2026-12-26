@@ -255,12 +255,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64788901234567890abcd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.GameFlow.TitleSceneController
-  backgroundTexture: {fileID: 2800000, guid: 6b9f44472957cee458a7e571e29e6c0f, type: 3}
+  backgroundTexture: {fileID: 2800000, guid: 78d3ba8885fa1614293bb2da15212ed8, type: 3}
   gameTitle: How the Rabbit Lost Its Long Tail
   startSceneName: RabbitKingdom_Night
   delayBeforeFadeIn: 1.4
   uiFadeDuration: 1.5
---- !u!1660057539 &922337295
+--- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:

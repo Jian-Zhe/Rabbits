@@ -36,11 +36,31 @@ namespace MiniProject.Village
         private static readonly Color GoldBtnHover   = new Color(0.96f, 0.82f, 0.42f, 1f);
         private static readonly Color GoldBtnText    = new Color(0.08f, 0.08f, 0.10f, 1f);
 
+        private struct AssignedDialogue
+        {
+            public string question;
+            public string speaker;
+            public string reply;
+        }
+
         private PlayerController playerController;
         private VillageRabbitNpc[] allNpcs;
         private VillageRabbitNpc nearestNpc;
         private VillageRabbitNpc talkingNpc;
         private float openCooldownUntil;
+
+        // Per-rabbit persistent dialogue assignment:
+        // 1. Every unique dialogue line appears once before any line repeats.
+        // 2. Different rabbits get distinct dialogues (no hash collisions).
+        // 3. Talking to the same rabbit repeatedly always shows its exact same dialogue!
+        private bool? assignedStageBeforeLevel2;
+        private readonly Dictionary<VillageRabbitNpc, AssignedDialogue> assignedDialogues = new Dictionary<VillageRabbitNpc, AssignedDialogue>();
+        private readonly List<int> villagerReplyDeck = new List<int>();
+        private readonly List<int> villagerQuestionDeck = new List<int>();
+        private readonly List<int> familyReplyDeck = new List<int>();
+        private readonly List<int> familyQuestionDeck = new List<int>();
+        private int lastVillagerReplyIndex = -1;
+        private int lastFamilyReplyIndex = -1;
 
         private Font uiFont;
         private Canvas dialogueCanvas;
@@ -247,14 +267,49 @@ namespace MiniProject.Village
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            int hash = Mathf.Abs(npc.name.GetHashCode());
             bool isBeforeLevel2 = GameProgressState.TailSetToShort;
+            AssignedDialogue assigned = GetOrAssignDialogueForNpc(npc, isBeforeLevel2);
+
+            if (playerQuestionTxt != null) playerQuestionTxt.text = assigned.question;
+            if (npcNameTxt != null) npcNameTxt.text = assigned.speaker;
+            if (npcReplyTxt != null) npcReplyTxt.text = assigned.reply;
+
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(true);
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(cardRT);
+            }
+        }
+
+        private void EnsureDeckStage(bool isBeforeLevel2)
+        {
+            if (!assignedStageBeforeLevel2.HasValue || assignedStageBeforeLevel2.Value != isBeforeLevel2)
+            {
+                assignedStageBeforeLevel2 = isBeforeLevel2;
+                assignedDialogues.Clear();
+                villagerReplyDeck.Clear();
+                villagerQuestionDeck.Clear();
+                familyReplyDeck.Clear();
+                familyQuestionDeck.Clear();
+                lastVillagerReplyIndex = -1;
+                lastFamilyReplyIndex = -1;
+            }
+        }
+
+        private AssignedDialogue GetOrAssignDialogueForNpc(VillageRabbitNpc npc, bool isBeforeLevel2)
+        {
+            EnsureDeckStage(isBeforeLevel2);
+
+            if (assignedDialogues.TryGetValue(npc, out AssignedDialogue existing))
+            {
+                return existing;
+            }
+
             bool isKing = npc.name.Contains("OldKing");
             bool isSickFamily = npc.name.Contains("Family_Sick");
 
-            string question;
-            string speaker;
-            string reply;
+            AssignedDialogue result;
 
             if (isSickFamily)
             {
@@ -264,51 +319,85 @@ namespace MiniProject.Village
                 var rs = isBeforeLevel2
                     ? StoryContentData.FamilySickPreLevel2Replies
                     : StoryContentData.FamilySickPreLevel1Replies;
-                question = qs[hash % qs.Length];
-                var entry = rs[hash % rs.Length];
-                speaker = entry.speaker;
-                reply = entry.reply;
+
+                int qIdx = DrawNextNonRepeatingIndex(familyQuestionDeck, qs.Length, -1);
+                int rIdx = DrawNextNonRepeatingIndex(familyReplyDeck, rs.Length, lastFamilyReplyIndex);
+                lastFamilyReplyIndex = rIdx;
+
+                result = new AssignedDialogue
+                {
+                    question = qs[qIdx],
+                    speaker = rs[rIdx].speaker,
+                    reply = rs[rIdx].reply
+                };
+            }
+            else if (isKing)
+            {
+                string[] qs = isBeforeLevel2
+                    ? StoryContentData.VillagePreLevel2Questions
+                    : StoryContentData.VillagePreLevel1Questions;
+                int qIdx = DrawNextNonRepeatingIndex(villagerQuestionDeck, qs.Length, -1);
+
+                result = new AssignedDialogue
+                {
+                    question = qs[qIdx],
+                    speaker = "老國王",
+                    reply = isBeforeLevel2
+                        ? StoryContentData.VillagePreLevel2OldKingReply
+                        : StoryContentData.VillagePreLevel1OldKingReply
+                };
             }
             else
             {
-                string[] questions = isBeforeLevel2
+                string[] qs = isBeforeLevel2
                     ? StoryContentData.VillagePreLevel2Questions
                     : StoryContentData.VillagePreLevel1Questions;
-                question = questions[hash % questions.Length];
+                var rs = isBeforeLevel2
+                    ? StoryContentData.VillagePreLevel2Replies
+                    : StoryContentData.VillagePreLevel1Replies;
 
-                if (isKing)
+                int qIdx = DrawNextNonRepeatingIndex(villagerQuestionDeck, qs.Length, -1);
+                int rIdx = DrawNextNonRepeatingIndex(villagerReplyDeck, rs.Length, lastVillagerReplyIndex);
+                lastVillagerReplyIndex = rIdx;
+
+                result = new AssignedDialogue
                 {
-                    speaker = "老國王";
-                    reply = isBeforeLevel2
-                        ? StoryContentData.VillagePreLevel2OldKingReply
-                        : StoryContentData.VillagePreLevel1OldKingReply;
-                }
-                else if (isBeforeLevel2)
-                {
-                    var replies = StoryContentData.VillagePreLevel2Replies;
-                    var entry = replies[hash % replies.Length];
-                    speaker = entry.speaker;
-                    reply = entry.reply;
-                }
-                else
-                {
-                    var replies = StoryContentData.VillagePreLevel1Replies;
-                    var entry = replies[hash % replies.Length];
-                    speaker = entry.speaker;
-                    reply = entry.reply;
-                }
+                    question = qs[qIdx],
+                    speaker = rs[rIdx].speaker,
+                    reply = rs[rIdx].reply
+                };
             }
 
-            if (playerQuestionTxt != null) playerQuestionTxt.text = question;
-            if (npcNameTxt != null) npcNameTxt.text = speaker;
-            if (npcReplyTxt != null) npcReplyTxt.text = reply;
+            assignedDialogues[npc] = result;
+            return result;
+        }
 
-            if (dialoguePanel != null)
+        private static int DrawNextNonRepeatingIndex(List<int> deck, int count, int avoidFirstIndex)
+        {
+            if (count <= 1) return 0;
+
+            if (deck.Count == 0)
             {
-                dialoguePanel.SetActive(true);
-                Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate(cardRT);
+                for (int i = 0; i < count; i++) deck.Add(i);
+                for (int i = deck.Count - 1; i > 0; i--)
+                {
+                    int j = Random.Range(0, i + 1);
+                    int tmp = deck[i];
+                    deck[i] = deck[j];
+                    deck[j] = tmp;
+                }
+                if (avoidFirstIndex >= 0 && deck.Count > 1 && deck[0] == avoidFirstIndex)
+                {
+                    int swapIdx = Random.Range(1, deck.Count);
+                    int tmp = deck[0];
+                    deck[0] = deck[swapIdx];
+                    deck[swapIdx] = tmp;
+                }
             }
+
+            int chosen = deck[0];
+            deck.RemoveAt(0);
+            return chosen;
         }
 
         public void CloseDialogue()
@@ -382,9 +471,22 @@ namespace MiniProject.Village
 
             if (replies != null && replies.Length > 0)
             {
+                EnsureDeckStage(isBeforeLevel2);
                 for (int i = 0; i < replies.Length; i++)
                 {
                     VillageRabbitNpc npc = i < familyNpcs.Count ? familyNpcs[i] : null;
+                    string qLine = (questions != null && questions.Length > 0)
+                        ? questions[i % questions.Length]
+                        : "";
+                    if (npc != null)
+                    {
+                        assignedDialogues[npc] = new AssignedDialogue
+                        {
+                            question = qLine,
+                            speaker = replies[i].speaker,
+                            reply = replies[i].reply
+                        };
+                    }
                     if (npc != null && playerController != null)
                     {
                         talkingNpc = npc;
@@ -401,9 +503,7 @@ namespace MiniProject.Village
 
                     if (playerQuestionTxt != null)
                     {
-                        playerQuestionTxt.text = (questions != null && questions.Length > 0)
-                            ? questions[i % questions.Length]
-                            : "";
+                        playerQuestionTxt.text = qLine;
                     }
                     if (npcNameTxt != null) npcNameTxt.text = replies[i].speaker;
                     if (npcReplyTxt != null) npcReplyTxt.text = replies[i].reply;

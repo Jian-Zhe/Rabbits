@@ -171,10 +171,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -187,9 +195,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7605589}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -202,7 +210,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -1053,10 +1061,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -1069,9 +1085,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 55151295}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -1084,7 +1100,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -1638,10 +1654,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -1654,9 +1678,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 87896303}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -1669,7 +1693,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -2412,6 +2436,8 @@ MonoBehaviour:
   thirdPersonHeightBias: 0.14
   cameraCollisionRadius: 0.16
   cameraTransitionSpeed: 12
+  rotateModelToMoveDirection: 1
+  modelTurnSpeed: 14
   maxAirPitchTilt: 10
   maxTurnBank: 7
   maxStrafeBank: 5.5
@@ -2728,10 +2754,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -2744,9 +2778,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 137982910}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -2759,7 +2793,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -3030,10 +3064,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -3046,9 +3088,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 144568075}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -3061,7 +3103,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -3445,10 +3487,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -3461,9 +3511,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 160291764}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -3476,7 +3526,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -4291,10 +4341,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -4307,9 +4365,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 218846187}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -4322,7 +4380,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -5685,10 +5743,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -5701,9 +5767,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 321781844}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -5716,7 +5782,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -5836,10 +5902,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -5852,9 +5926,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 285616490}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -5867,7 +5941,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -11306,10 +11380,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -11322,9 +11404,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 355621413}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -11337,7 +11419,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -14639,10 +14721,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -14655,9 +14745,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 558915883}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -14670,7 +14760,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -14852,10 +14942,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -14868,9 +14966,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 558553893}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -14883,7 +14981,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -15417,10 +15515,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -15433,9 +15539,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 607496922}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -15448,7 +15554,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -15764,10 +15870,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -15780,9 +15894,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 619937744}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -15795,7 +15909,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -16286,10 +16400,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -16302,9 +16424,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 641000634}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -16317,7 +16439,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -16875,10 +16997,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -16891,9 +17021,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 154966875}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -16906,7 +17036,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -16978,10 +17108,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -16994,9 +17132,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 671599950}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -17009,7 +17147,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -17416,10 +17554,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -17432,9 +17578,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 489598244}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -17447,7 +17593,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -17499,10 +17645,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -17515,9 +17669,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 700420480}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -17530,7 +17684,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -17612,10 +17766,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -17628,9 +17790,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 711368202}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -17643,7 +17805,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -18358,10 +18520,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -18374,9 +18544,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 466679792}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -18389,7 +18559,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -19129,10 +19299,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -19145,9 +19323,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 695948304}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -19160,7 +19338,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -19202,10 +19380,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -19218,9 +19404,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 766009471}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -19233,7 +19419,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -23053,10 +23239,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -23069,9 +23263,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 993258987}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -23084,7 +23278,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -23937,10 +24131,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -23953,9 +24155,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1035481426}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -23968,7 +24170,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -24290,10 +24492,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -24306,9 +24516,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1002291353}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -24321,7 +24531,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -24393,10 +24603,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -24409,9 +24627,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1040982826}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -24424,7 +24642,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -25528,10 +25746,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -25544,9 +25770,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1087660477}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -25559,7 +25785,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -33142,10 +33368,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -33158,9 +33392,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1270715405}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -33173,7 +33407,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -33819,10 +34053,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -33835,9 +34077,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 375188116}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -33850,7 +34092,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -36988,10 +37230,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -37004,9 +37254,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1448443838}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -37019,7 +37269,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -37135,10 +37385,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -37151,9 +37409,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 186823069}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -37166,7 +37424,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -38716,10 +38974,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -38732,9 +38998,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1552207284}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -38747,7 +39013,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -38819,10 +39085,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -38835,9 +39109,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1552237104}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -38850,7 +39124,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -39157,10 +39431,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -39173,9 +39455,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1566681380}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -39188,7 +39470,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -39613,10 +39895,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -39629,9 +39919,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1573102694}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -39644,7 +39934,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -39874,10 +40164,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -39890,9 +40188,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1589905492}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -39905,7 +40203,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -40101,10 +40399,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -40117,9 +40423,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1606318850}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -40132,7 +40438,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -40252,10 +40558,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -40268,9 +40582,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1625616024}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -40283,7 +40597,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -40325,10 +40639,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -40341,9 +40663,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1626803809}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -40356,7 +40678,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -41504,10 +41826,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -41520,9 +41850,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1679402346}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -41535,7 +41865,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -43096,10 +43426,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -43112,9 +43450,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1287748116}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -43127,7 +43465,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -43227,10 +43565,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -43243,9 +43589,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1766828811}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -43258,7 +43604,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -43357,10 +43703,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -43373,9 +43727,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1768396635}
   serializedVersion: 5
-  m_Mass: 0.8
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -43388,7 +43742,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -43430,10 +43784,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -43446,9 +43808,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1770338587}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -43461,7 +43823,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -48891,10 +49253,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -48907,9 +49277,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2032790758}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -48922,7 +49292,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -49587,10 +49957,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -49603,9 +49981,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1061708826}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -49618,7 +49996,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -50061,10 +50439,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ca5f94f7712064aa495e232d614f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Village.InteractiveStone
-  stoneMass: 0.8
-  waterDrag: 4.5
-  waterAngularDrag: 3
+  stoneMass: 6
+  airDrag: 0.08
+  airAngularDrag: 0.45
+  groundDrag: 2.4
+  groundAngularDrag: 7.5
+  waterDrag: 4.8
+  waterAngularDrag: 4.2
   minSplashSpeed: 0.25
+  startSettledKinematic: 1
+  settleLinearThreshold: 0.18
+  settleAngularThreshold: 0.45
+  settleHoldSeconds: 0.55
   highlightGlowColor: {r: 1, g: 0.9, b: 0.45, a: 1}
   pickupSfxClip: {fileID: 0}
   dropSfxClip: {fileID: 0}
@@ -50077,9 +50463,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2081946115}
   serializedVersion: 5
-  m_Mass: 0.85
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 6
+  m_LinearDamping: 2.4
+  m_AngularDamping: 7.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -50092,7 +50478,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0

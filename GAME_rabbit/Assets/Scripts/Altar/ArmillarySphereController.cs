@@ -68,6 +68,9 @@ namespace MiniProject.Altar
         [SerializeField] private Transform archwayGateWallSlab;
         [SerializeField] private Collider archwayGateBlockerCollider;
         [SerializeField] private ParticleSystem archwayVoidParticles;
+        [SerializeField] private GameObject act2RuneStoneObject;
+        [SerializeField] private ArchwayExitTrigger archwayExitTrigger;
+        [Range(0.15f, 0.85f)] [SerializeField] private float act1TailShortenedThreshold = 0.50f;
         [SerializeField] private AudioClip openGateSfxClip;
         [SerializeField] private float gateOpenTriggerDegrees = 26f;
         [SerializeField] private float gateRiseDistance = 4.35f;
@@ -144,13 +147,13 @@ namespace MiniProject.Altar
         private InteractiveRing lockedRing;
         private Vector3 lockedGrabLocalPos;
         private float lockedKeyRightSign = 1f;
+        private bool usedKeyRotationSinceMouseMove = false;
         private Vector2 lastValidGrabScreenDir;
         private GameObject grabMarkerObj;
         private float frameSpinSpeedDegPerSec;
 
         private bool isAct1FromLevel1;
         private bool isAct1GateOpened;
-        private bool isRingsDisabledAfterGateOpen;
         private bool isGateRevealCameraActive;
         private Camera gateRevealCam;
         private Vector3 gateSlabClosedPos;
@@ -173,6 +176,15 @@ namespace MiniProject.Altar
         // Minimal non-intrusive HUD (clear crisp center reticle + close-range pickup/insert prompt)
         private Font uiFont;
         private Canvas hudCanvas;
+        private Canvas entryFadeCanvas;
+        private Image entryFadeImage;
+        private Canvas reminderCanvas;
+        private GameObject reminderRoot;
+        private Text reminderBodyText;
+        private RectTransform reminderCardRT;
+        private bool isReminderDialogueOpen = false;
+        private int reminderOpenedFrame = -1;
+        private float archwayTriggerCooldownUntil = -10f;
         private RectTransform reticleRingRT;
         private Image reticleRingImg;
         private Image reticleDotImg;
@@ -182,14 +194,28 @@ namespace MiniProject.Altar
         private Text toastLabel;
         private Coroutine toastRoutine;
 
+        private static bool s_fadeInFromBlackOnLoad = false;
+        private static bool s_isReminderDialogueOpen = false;
+        private static int s_lastReminderCloseFrame = -1;
+
         public static bool IsCutscenePlaying { get; private set; }
         public static int LastSkipFrame { get; private set; } = -1;
+        public static bool IsReminderDialogueOpen => s_isReminderDialogueOpen;
+        public static int LastReminderCloseFrame => s_lastReminderCloseFrame;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCutsceneStatics()
         {
             IsCutscenePlaying = false;
             LastSkipFrame = -1;
+            s_fadeInFromBlackOnLoad = false;
+            s_isReminderDialogueOpen = false;
+            s_lastReminderCloseFrame = -1;
+        }
+
+        public static void RequestFadeInFromBlack()
+        {
+            s_fadeInFromBlackOnLoad = true;
         }
 
         private static bool WasEscapeSkipPressed()
@@ -232,6 +258,12 @@ namespace MiniProject.Altar
             CacheSanctuaryTorches();
             CacheDecorationTiers();
             BuildMinimalHud();
+
+            if (s_fadeInFromBlackOnLoad)
+            {
+                s_fadeInFromBlackOnLoad = false;
+                CreateImmediateBlackEntryOverlay();
+            }
         }
 
         private void Start()
@@ -252,11 +284,62 @@ namespace MiniProject.Altar
             ApplySkyBrightness(GetRingValue(RingControlKind.SkyBrightness), savePref: false);
             ApplyDecorations(GetRingValue(RingControlKind.Decorations), savePref: false);
             ApplyBgmVolume(GetRingValue(RingControlKind.BgmVolume), savePref: false);
+
+            if (entryFadeCanvas != null)
+            {
+                StartCoroutine(FadeInFromBlackEntryRoutine(1.55f));
+            }
+        }
+
+        private void CreateImmediateBlackEntryOverlay()
+        {
+            GameObject cObj = new GameObject("Altar_EntryFade_Canvas");
+            entryFadeCanvas = cObj.AddComponent<Canvas>();
+            entryFadeCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            entryFadeCanvas.sortingOrder = 270;
+
+            GameObject bgObj = new GameObject("BlackOverlay", typeof(RectTransform));
+            bgObj.transform.SetParent(cObj.transform, false);
+            entryFadeImage = bgObj.AddComponent<Image>();
+            entryFadeImage.color = Color.black;
+            entryFadeImage.raycastTarget = false;
+            RectTransform rt = bgObj.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private IEnumerator FadeInFromBlackEntryRoutine(float duration)
+        {
+            float targetBgmVol = GetRingValue(RingControlKind.BgmVolume);
+            SetSanctuaryBgmGainVolume(0f);
+
+            yield return new WaitForSecondsRealtime(0.18f);
+            float elapsed = 0f;
+            float dur = Mathf.Max(0.2f, duration);
+            while (elapsed < dur && entryFadeImage != null)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(elapsed / dur);
+                float eased = u * u * (3f - 2f * u);
+                entryFadeImage.color = new Color(0f, 0f, 0f, 1f - eased);
+                SetSanctuaryBgmGainVolume(Mathf.Lerp(0f, targetBgmVol, eased));
+                yield return null;
+            }
+            SetSanctuaryBgmGainVolume(targetBgmVol);
+            if (entryFadeCanvas != null)
+            {
+                Destroy(entryFadeCanvas.gameObject);
+                entryFadeCanvas = null;
+                entryFadeImage = null;
+            }
         }
 
         private void OnDestroy()
         {
             IsCutscenePlaying = false;
+            s_isReminderDialogueOpen = false;
             if (gateRevealCam != null)
             {
                 Destroy(gateRevealCam.gameObject);
@@ -273,6 +356,8 @@ namespace MiniProject.Altar
             HeroRabbitTailMorphController.ClearLiveOverride();
             if (hudCanvas != null) Destroy(hudCanvas.gameObject);
             if (endingCanvas != null) Destroy(endingCanvas.gameObject);
+            if (entryFadeCanvas != null) Destroy(entryFadeCanvas.gameObject);
+            if (reminderCanvas != null) Destroy(reminderCanvas.gameObject);
         }
 
         private AudioSource CreateSanctuaryBgmChannel()
@@ -383,7 +468,14 @@ namespace MiniProject.Altar
                 ComputeMeshPlaneNormalInParent(ringDecorations, Vector3.right), new Color(0.52f, 1.0f, 0.68f), 0.35f);
             RegisterRing(RingControlKind.BgmVolume, ringBgmVolume,
                 ComputeMeshPlaneNormalInParent(ringBgmVolume, new Vector3(0f, 0.70711f, -0.70711f).normalized), new Color(0.88f, 0.68f, 1.0f), 0.65f);
-            // Act 1 exit gate is now triggered by turning Ring_TailLength all the way to the shortest tail (<= 0.02).
+
+            if (ringGateControl == null)
+            {
+                Transform foundGate = transform.Find("ArmillarySphere_Model/Ring_GateControl");
+                if (foundGate != null) ringGateControl = foundGate;
+            }
+            RegisterRing(RingControlKind.GateControl, ringGateControl,
+                ComputeMeshPlaneNormalInParent(ringGateControl, Vector3.up), new Color(1.0f, 0.76f, 0.36f), 0f);
         }
 
         private void RegisterRing(RingControlKind kind, Transform tr, Vector3 fixedParentAxis, Color glowCol, float initialVal)
@@ -714,6 +806,40 @@ namespace MiniProject.Altar
                 archwayVoidParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 archwayVoidParticles.gameObject.SetActive(isAct1FromLevel1);
             }
+
+            if (act2RuneStoneObject == null)
+            {
+                foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (t.name == "Act2_Archway_RuneStone")
+                    {
+                        act2RuneStoneObject = t.gameObject;
+                        break;
+                    }
+                }
+            }
+            if (act2RuneStoneObject != null)
+            {
+                act2RuneStoneObject.SetActive(!isAct1FromLevel1);
+            }
+
+            EnsureArchwayExitTrigger();
+        }
+
+        private void EnsureArchwayExitTrigger()
+        {
+            if (archwayExitTrigger == null)
+                archwayExitTrigger = FindAnyObjectByType<ArchwayExitTrigger>();
+
+            if (archwayExitTrigger == null)
+            {
+                GameObject trigObj = new GameObject("Archway_Exit_Trigger");
+                trigObj.transform.position = new Vector3(0f, 1.85f, -13.25f);
+                BoxCollider bc = trigObj.AddComponent<BoxCollider>();
+                bc.isTrigger = true;
+                bc.size = new Vector3(2.40f, 3.70f, 1.80f);
+                archwayExitTrigger = trigObj.AddComponent<ArchwayExitTrigger>();
+            }
         }
 
         private void CacheSanctuaryTorches()
@@ -801,26 +927,25 @@ namespace MiniProject.Altar
                 return;
             }
 
+            if (isReminderDialogueOpen)
+            {
+                if (reminderOpenedFrame != Time.frameCount && WasCloseReminderPressed())
+                {
+                    CloseForgotShortTailReminder();
+                }
+                return;
+            }
+
             if (playerController == null) playerController = FindAnyObjectByType<PlayerController>();
             if (mainCam == null) mainCam = Camera.main;
 
             frameSpinSpeedDegPerSec = 0f;
             UpdateKingRingPickupAndInsert();
-            CheckArchwaySecretPassage();
             if (isArchwayEndingPlaying) return;
             UpdateGazeRingInteraction();
             UpdateBrassFrictionAudio();
             EnsureSanctuaryBgmAlive();
             AnimateAmbientVisuals();
-
-            if (WasReturnToMenuPressed())
-            {
-                PersistAllRingValues();
-                if (!isAct1FromLevel1)
-                    GameProgressState.KingModeUnlocked = IsAct2KingUnlockSatisfied();
-                HeroRabbitTailMorphController.ClearLiveOverride();
-                SceneManager.LoadScene("TitleScene");
-            }
         }
 
         private void UpdateBrassFrictionAudio()
@@ -841,7 +966,7 @@ namespace MiniProject.Altar
 
         private void UpdateGazeRingInteraction()
         {
-            if (isRingsDisabledAfterGateOpen || isGateRevealCameraActive)
+            if (isGateRevealCameraActive)
             {
                 hoveredRing = null;
                 ReleaseLockedRing();
@@ -909,17 +1034,97 @@ namespace MiniProject.Altar
                     Time.unscaledDeltaTime * 16f);
             }
 
-            // Click to lock -> hold [A] to rotate left, [D] to rotate right (left click again to release).
+            // Hybrid rotation: Gaze-Center Grab-Point Tracking (primary) + [A]/[D] key rotation & scroll wheel!
             if (lockedRing != null)
             {
                 Transform ringTr = lockedRing.ringTransform;
-                float keyInput = ReadRingRotateInput();
-                float deltaDeg = keyInput * lockedKeyRightSign * keyRotateDegPerSec * Time.deltaTime;
+                Transform parent = ringTr.parent;
+                Vector3 worldAxis = parent != null
+                    ? parent.TransformDirection(lockedRing.fixedAxisInParent).normalized
+                    : lockedRing.fixedAxisInParent;
 
-                // Also allow gentle scroll wheel fine control
+                float keyInput = ReadRingRotateInput();
                 float wheel = ReadMouseScroll();
-                if (Mathf.Abs(wheel) > 0.01f)
-                    deltaDeg += wheel * 12f;
+                float deltaDeg = 0f;
+
+                if (Mathf.Abs(keyInput) > 0.01f || Mathf.Abs(wheel) > 0.01f)
+                {
+                    usedKeyRotationSinceMouseMove = true;
+                    deltaDeg = keyInput * lockedKeyRightSign * keyRotateDegPerSec * Time.deltaTime;
+                    if (Mathf.Abs(wheel) > 0.01f)
+                        deltaDeg += wheel * 12f;
+                }
+                else
+                {
+                    if (usedKeyRotationSinceMouseMove)
+                    {
+                        if (ReadRawMouseDelta().sqrMagnitude > 1.5f)
+                        {
+                            usedKeyRotationSinceMouseMove = false;
+                            ReanchorGrabPointToRay(lockedRing, centerRay, worldAxis);
+                        }
+                    }
+
+                    if (!usedKeyRotationSinceMouseMove)
+                    {
+                        Vector3 grabWorldPos = ringTr.TransformPoint(lockedGrabLocalPos);
+                        Vector3 ringCenter = ringTr.position;
+                        float axialProj = Vector3.Dot(grabWorldPos - ringCenter, worldAxis);
+                        Vector3 orbitCenter = ringCenter + worldAxis * axialProj;
+                        Vector3 grabRadial = grabWorldPos - orbitCenter;
+                        float orbitRadius = grabRadial.magnitude;
+
+                        if (orbitRadius > 0.02f)
+                        {
+                            Vector3 targetRadial = Vector3.zero;
+                            float rayAxisDot = Vector3.Dot(centerRay.direction, worldAxis);
+
+                            if (Mathf.Abs(rayAxisDot) >= 0.42f)
+                            {
+                                float tPlane = Vector3.Dot(orbitCenter - centerRay.origin, worldAxis) / rayAxisDot;
+                                if (tPlane > 0.15f && tPlane < 14f)
+                                {
+                                    Vector3 planeHit = centerRay.origin + centerRay.direction * tPlane;
+                                    Vector3 rel = planeHit - orbitCenter;
+                                    if (rel.magnitude > 0.05f)
+                                        targetRadial = rel.normalized;
+                                }
+                            }
+                            else
+                            {
+                                Vector3 oc = centerRay.origin - orbitCenter;
+                                float b = Vector3.Dot(oc, centerRay.direction);
+                                float c = Vector3.Dot(oc, oc) - orbitRadius * orbitRadius;
+                                float disc = b * b - c;
+                                Vector3 samplePt;
+                                if (disc >= 0f)
+                                {
+                                    float tHit = -b - Mathf.Sqrt(disc);
+                                    if (tHit < 0.15f) tHit = -b + Mathf.Sqrt(disc);
+                                    samplePt = centerRay.origin + centerRay.direction * Mathf.Max(0.2f, tHit);
+                                }
+                                else
+                                {
+                                    float tClosest = Mathf.Max(0.2f, -b);
+                                    samplePt = centerRay.origin + centerRay.direction * tClosest;
+                                }
+                                Vector3 rel = Vector3.ProjectOnPlane(samplePt - orbitCenter, worldAxis);
+                                if (rel.magnitude > 0.05f)
+                                    targetRadial = rel.normalized;
+                            }
+
+                            if (targetRadial.sqrMagnitude > 0.01f)
+                            {
+                                float angleError = Vector3.SignedAngle(grabRadial.normalized, targetRadial, worldAxis);
+                                if (Mathf.Abs(angleError) > 0.35f)
+                                {
+                                    float maxStep = maxFollowDegPerSec * Time.deltaTime;
+                                    deltaDeg = Mathf.Clamp(angleError * followSpringGain * Time.deltaTime, -maxStep, maxStep);
+                                }
+                            }
+                        }
+                    }
+                }
 
                 if (Mathf.Abs(deltaDeg) > 0.005f)
                 {
@@ -938,11 +1143,15 @@ namespace MiniProject.Altar
                         ApplyRingEffect(lockedRing.kind, lockedRing.value01, savePref: true);
                     }
 
-                    // Act 1: opens when TailLength reaches shortest.
-                    // Act 2: opens when BOTH TailLength reaches shortest AND King Ring is inserted (either order).
-                    if (lockedRing.kind == RingControlKind.TailLength && lockedRing.value01 <= 0.02f)
+                    // Local Gate Rule: Rotating Ring_GateControl in Act 1 raises the archway wall!
+                    if (lockedRing.kind == RingControlKind.GateControl &&
+                        isAct1FromLevel1 &&
+                        !isAct1GateOpened &&
+                        Mathf.Abs(lockedRing.spinAngleDeg) >= gateOpenTriggerDegrees)
                     {
-                        TryTriggerGateOpen();
+                        frameSpinSpeedDegPerSec = 0f;
+                        ReleaseLockedRing();
+                        StartCoroutine(OpenAct1GateRoutine());
                     }
                 }
 
@@ -953,9 +1162,44 @@ namespace MiniProject.Altar
             UpdateRingGlowsAndReticle(highlighted, isLocked: lockedRing != null);
         }
 
+        private void ReanchorGrabPointToRay(InteractiveRing ring, Ray centerRay, Vector3 worldAxis)
+        {
+            Transform ringTr = ring.ringTransform;
+            Vector3 oldWorld = ringTr.TransformPoint(lockedGrabLocalPos);
+            Vector3 ringCenter = ringTr.position;
+            float axialProj = Vector3.Dot(oldWorld - ringCenter, worldAxis);
+            Vector3 orbitCenter = ringCenter + worldAxis * axialProj;
+            float orbitRadius = Vector3.ProjectOnPlane(oldWorld - orbitCenter, worldAxis).magnitude;
+            if (orbitRadius < 0.02f) return;
+
+            float rayAxisDot = Vector3.Dot(centerRay.direction, worldAxis);
+            Vector3 samplePt;
+            if (Mathf.Abs(rayAxisDot) >= 0.42f)
+            {
+                float tPlane = Vector3.Dot(orbitCenter - centerRay.origin, worldAxis) / rayAxisDot;
+                samplePt = centerRay.origin + centerRay.direction * Mathf.Clamp(tPlane, 0.2f, 14f);
+            }
+            else
+            {
+                Vector3 oc = centerRay.origin - orbitCenter;
+                float tClosest = Mathf.Max(0.2f, -Vector3.Dot(oc, centerRay.direction));
+                samplePt = centerRay.origin + centerRay.direction * tClosest;
+            }
+            Vector3 rel = Vector3.ProjectOnPlane(samplePt - orbitCenter, worldAxis);
+            if (rel.sqrMagnitude > 0.0004f)
+            {
+                Vector3 newWorld = orbitCenter + rel.normalized * orbitRadius;
+                lockedGrabLocalPos = ringTr.InverseTransformPoint(newWorld);
+                Vector3 posMove = Vector3.Cross(worldAxis, rel.normalized).normalized;
+                float rightDot = Vector3.Dot(posMove, mainCam.transform.right);
+                lockedKeyRightSign = Mathf.Abs(rightDot) >= 0.05f ? Mathf.Sign(rightDot) : 1f;
+            }
+        }
+
         private void LockOntoRing(InteractiveRing ring, Vector3 hitWorldPos)
         {
             lockedRing = ring;
+            usedKeyRotationSinceMouseMove = false;
             Transform ringTr = ring.ringTransform;
             lockedGrabLocalPos = ringTr.InverseTransformPoint(hitWorldPos);
 
@@ -1423,7 +1667,7 @@ namespace MiniProject.Altar
 
             if (string.IsNullOrEmpty(promptMsg) && lockedRing != null)
             {
-                promptMsg = "[A] 往左轉   [D] 往右轉   [左鍵] 放開";
+                promptMsg = "移動視角拖動圓環（亦可用 A / D 轉動）  [左鍵] 放開";
             }
 
             if (actionPromptPill != null)
@@ -1442,26 +1686,6 @@ namespace MiniProject.Altar
                     }
                 }
             }
-        }
-
-        private void TryTriggerGateOpen()
-        {
-            if (!isAct1FromLevel1 || isAct1GateOpened) return;
-            if (GetRingValue(RingControlKind.TailLength) > 0.02f) return;
-
-            for (int i = 0; i < rings.Count; i++)
-            {
-                if (rings[i].kind == RingControlKind.TailLength)
-                {
-                    rings[i].value01 = 0f;
-                    break;
-                }
-            }
-            ApplyRingEffect(RingControlKind.TailLength, 0f, savePref: true);
-            frameSpinSpeedDegPerSec = 0f;
-            isRingsDisabledAfterGateOpen = true;
-            ReleaseLockedRing();
-            StartCoroutine(OpenAct1GateRoutine());
         }
 
         private IEnumerator OpenAct1GateRoutine()
@@ -1587,13 +1811,14 @@ namespace MiniProject.Altar
                 yield return null;
             }
 
-            // Hand camera & movement control back facing the open archway (-Z)
+            // Hand camera & movement control back facing the open archway (-Z) and restore reticle so remaining rings remain usable
             if (mainCam != null) mainCam.enabled = true;
             if (gateRevealCam != null)
             {
                 Destroy(gateRevealCam.gameObject);
                 gateRevealCam = null;
             }
+            if (reticleRingRT != null) reticleRingRT.gameObject.SetActive(true);
             if (playerController != null)
             {
                 playerController.SetLookAngles(180f, -2f);
@@ -1605,23 +1830,232 @@ namespace MiniProject.Altar
             IsCutscenePlaying = false;
         }
 
-        private void CheckArchwaySecretPassage()
+        public void HandleArchwayExitTriggerEntered(PlayerController pc)
         {
-            if (isArchwayEndingPlaying || playerController == null) return;
+            if (isArchwayEndingPlaying || isReminderDialogueOpen) return;
+            if (Time.unscaledTime < archwayTriggerCooldownUntil) return;
             if (isAct1FromLevel1 && !isAct1GateOpened) return;
-            Vector3 pPos = playerController.transform.position;
-            // In Act 1, crossing the open archway (-12.05) triggers epilogue;
-            // in Act 2, require the rabbit to walk completely out past the south wall (-13.65).
-            float triggerZ = isAct1FromLevel1 ? -12.05f : -13.65f;
-            if (pPos.z < triggerZ && Mathf.Abs(pPos.x) < 1.85f)
+
+            if (playerController == null) playerController = pc;
+
+            // Act 1 (after Level 1): Player MUST shorten the tail before leaving through the archway!
+            // If tail is still long, show reminder dialogue ("我是不是忘記什麼了？") and let the player walk back inside themselves.
+            if (isAct1FromLevel1 && GetRingValue(RingControlKind.TailLength) > act1TailShortenedThreshold)
             {
-                StartCoroutine(PlayArchwayEndingRoutine());
+                OpenForgotShortTailReminder();
+                return;
             }
+
+            StartCoroutine(PlayArchwayEndingRoutine());
+        }
+
+        private void OpenForgotShortTailReminder()
+        {
+            if (isReminderDialogueOpen) return;
+            EnsureReminderDialogueUi();
+
+            ReleaseLockedRing();
+            isReminderDialogueOpen = true;
+            s_isReminderDialogueOpen = true;
+            reminderOpenedFrame = Time.frameCount;
+
+            if (actionPromptPill != null) actionPromptPill.SetActive(false);
+            if (reticleRingRT != null) reticleRingRT.gameObject.SetActive(false);
+
+            if (playerController != null)
+            {
+                playerController.ExternalMouseSensitivityMultiplier = 1f;
+                playerController.InputLocked = true;
+                playerController.SetCursorLocked(false);
+            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            StoryContentData.Reload();
+            if (reminderBodyText != null)
+                reminderBodyText.text = StoryContentData.AltarForgotShortTailPrompt;
+
+            if (reminderRoot != null)
+                reminderRoot.SetActive(true);
+
+            if (reminderCardRT != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(reminderCardRT);
+            }
+        }
+
+        private void CloseForgotShortTailReminder()
+        {
+            if (!isReminderDialogueOpen) return;
+
+            isReminderDialogueOpen = false;
+            s_isReminderDialogueOpen = false;
+            s_lastReminderCloseFrame = Time.frameCount;
+            archwayTriggerCooldownUntil = Time.unscaledTime + 0.45f;
+
+            if (reminderRoot != null)
+                reminderRoot.SetActive(false);
+            if (reticleRingRT != null)
+                reticleRingRT.gameObject.SetActive(true);
+
+            // Leave the player right where they are so they walk back inside themselves
+            if (playerController != null)
+            {
+                playerController.InputLocked = false;
+                playerController.SetCursorLocked(true);
+            }
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void EnsureReminderDialogueUi()
+        {
+            if (reminderCanvas != null && reminderRoot != null) return;
+
+            if (FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            {
+                GameObject es = new GameObject("EventSystem");
+                es.AddComponent<UnityEngine.EventSystems.EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+                es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
+                es.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+#endif
+            }
+
+            GameObject cObj = new GameObject("Altar_Reminder_Dialogue_Canvas");
+            reminderCanvas = cObj.AddComponent<Canvas>();
+            reminderCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            reminderCanvas.sortingOrder = 540;
+
+            CanvasScaler scaler = cObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            cObj.AddComponent<GraphicRaycaster>();
+
+            GameObject overlay = new GameObject("Overlay", typeof(RectTransform));
+            overlay.transform.SetParent(cObj.transform, false);
+            Image dim = overlay.AddComponent<Image>();
+            dim.color = new Color(0.01f, 0.02f, 0.04f, 0.46f);
+            RectTransform ovRt = overlay.GetComponent<RectTransform>();
+            ovRt.anchorMin = Vector2.zero;
+            ovRt.anchorMax = Vector2.one;
+            ovRt.offsetMin = Vector2.zero;
+            ovRt.offsetMax = Vector2.zero;
+
+            GameObject card = new GameObject("Reminder_Card", typeof(RectTransform));
+            card.transform.SetParent(overlay.transform, false);
+            Image cardBg = card.AddComponent<Image>();
+            cardBg.color = new Color(0.06f, 0.07f, 0.11f, 0.95f);
+            Outline border = card.AddComponent<Outline>();
+            border.effectColor = GoldBorder;
+            border.effectDistance = new Vector2(2f, -2f);
+
+            reminderCardRT = card.GetComponent<RectTransform>();
+            reminderCardRT.anchorMin = new Vector2(0.5f, 0f);
+            reminderCardRT.anchorMax = new Vector2(0.5f, 0f);
+            reminderCardRT.pivot = new Vector2(0.5f, 0f);
+            reminderCardRT.anchoredPosition = new Vector2(0f, 76f);
+            reminderCardRT.sizeDelta = new Vector2(780f, 0f);
+
+            VerticalLayoutGroup vlg = card.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(44, 44, 30, 28);
+            vlg.spacing = 14f;
+            vlg.childAlignment = TextAnchor.UpperLeft;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            ContentSizeFitter csf = card.AddComponent<ContentSizeFitter>();
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            GameObject tagObj = new GameObject("SpeakerTag", typeof(RectTransform));
+            tagObj.transform.SetParent(card.transform, false);
+            Text tagTxt = tagObj.AddComponent<Text>();
+            tagTxt.font = uiFont;
+            tagTxt.text = "你（主角）";
+            tagTxt.fontSize = 20;
+            tagTxt.fontStyle = FontStyle.Bold;
+            tagTxt.color = new Color(0.62f, 0.88f, 1.0f, 0.95f);
+            tagTxt.alignment = TextAnchor.MiddleLeft;
+
+            GameObject divObj = new GameObject("Divider", typeof(RectTransform));
+            divObj.transform.SetParent(card.transform, false);
+            Image divImg = divObj.AddComponent<Image>();
+            divImg.color = new Color(0.92f, 0.78f, 0.42f, 0.35f);
+            LayoutElement divLe = divObj.AddComponent<LayoutElement>();
+            divLe.preferredHeight = 2f;
+
+            GameObject bodyObj = new GameObject("BodyText", typeof(RectTransform));
+            bodyObj.transform.SetParent(card.transform, false);
+            reminderBodyText = bodyObj.AddComponent<Text>();
+            reminderBodyText.font = uiFont;
+            reminderBodyText.fontSize = 26;
+            reminderBodyText.lineSpacing = 1.45f;
+            reminderBodyText.color = new Color(0.95f, 0.95f, 0.98f, 1f);
+            reminderBodyText.alignment = TextAnchor.UpperLeft;
+            LayoutElement bodyLe = bodyObj.AddComponent<LayoutElement>();
+            bodyLe.minHeight = 56f;
+
+            GameObject foot = new GameObject("FooterRow", typeof(RectTransform));
+            foot.transform.SetParent(card.transform, false);
+            HorizontalLayoutGroup hlg = foot.AddComponent<HorizontalLayoutGroup>();
+            hlg.childAlignment = TextAnchor.MiddleRight;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            LayoutElement footLe = foot.AddComponent<LayoutElement>();
+            footLe.preferredHeight = 48f;
+
+            GameObject btnObj = new GameObject("CloseBtn", typeof(RectTransform));
+            btnObj.transform.SetParent(foot.transform, false);
+            Image btnBg = btnObj.AddComponent<Image>();
+            btnBg.color = new Color(0.84f, 0.68f, 0.28f, 0.96f);
+            RectTransform btnRt = btnObj.GetComponent<RectTransform>();
+            btnRt.sizeDelta = new Vector2(168f, 44f);
+            Button btn = btnObj.AddComponent<Button>();
+            btn.onClick.AddListener(CloseForgotShortTailReminder);
+
+            GameObject btnTxtObj = new GameObject("Label", typeof(RectTransform));
+            btnTxtObj.transform.SetParent(btnObj.transform, false);
+            Text btnTxt = btnTxtObj.AddComponent<Text>();
+            btnTxt.font = uiFont;
+            btnTxt.text = "繼 續";
+            btnTxt.fontSize = 22;
+            btnTxt.fontStyle = FontStyle.Bold;
+            btnTxt.color = new Color(0.08f, 0.08f, 0.10f, 1f);
+            btnTxt.alignment = TextAnchor.MiddleCenter;
+            RectTransform btRt = btnTxtObj.GetComponent<RectTransform>();
+            btRt.anchorMin = Vector2.zero;
+            btRt.anchorMax = Vector2.one;
+            btRt.offsetMin = Vector2.zero;
+            btRt.offsetMax = Vector2.zero;
+
+            reminderRoot = overlay;
+            reminderRoot.SetActive(false);
+        }
+
+        private static bool WasCloseReminderPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null &&
+                (Keyboard.current.eKey.wasPressedThisFrame ||
+                 Keyboard.current.spaceKey.wasPressedThisFrame ||
+                 Keyboard.current.enterKey.wasPressedThisFrame ||
+                 Keyboard.current.escapeKey.wasPressedThisFrame))
+                return true;
+#endif
+            return Input.GetKeyDown(KeyCode.E) ||
+                   Input.GetKeyDown(KeyCode.Space) ||
+                   Input.GetKeyDown(KeyCode.Return) ||
+                   Input.GetKeyDown(KeyCode.Escape);
         }
 
         private bool IsAct2KingUnlockSatisfied()
         {
-            return isKingRingInserted && GetRingValue(RingControlKind.TailLength) <= 0.10f;
+            return isKingRingInserted;
         }
 
         private IEnumerator PlayArchwayEndingRoutine()
@@ -1631,10 +2065,10 @@ namespace MiniProject.Altar
             ReleaseLockedRing();
             PersistAllRingValues();
 
+            // Do NOT lock movement during fade-out so walking through the archway feels completely fluid!
             if (playerController != null)
             {
                 playerController.ExternalMouseSensitivityMultiplier = 1f;
-                playerController.InputLocked = true;
             }
             if (actionPromptPill != null) actionPromptPill.SetActive(false);
             if (reticleRingRT != null) reticleRingRT.gameObject.SetActive(false);
@@ -1737,6 +2171,8 @@ namespace MiniProject.Altar
                 yield return null;
             }
             bgImg.color = Color.black;
+            if (playerController != null)
+                playerController.InputLocked = true;
             if (playAct2EndingMusic)
                 SetSanctuaryBgmGainVolume(0f);
 
@@ -1885,6 +2321,16 @@ namespace MiniProject.Altar
 
             IsCutscenePlaying = false;
             HeroRabbitTailMorphController.ClearLiveOverride();
+
+            if (isAct1FromLevel1)
+            {
+                // Act 1 cleared: mark progress for Pre-Level 2, reset Armillary world parameters (Long Tail 1.0f),
+                // queue opening family dialogue for when player continues from TitleScene, and return to TitleScene.
+                GameProgressState.TailSetToShort = true;
+                GameProgressState.ResetArmillaryWorldParameters();
+                GameProgressState.PendingOpeningFamilyDialogue = true;
+            }
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             SceneManager.LoadScene("TitleScene");
@@ -2069,9 +2515,7 @@ namespace MiniProject.Altar
             dotRt.anchorMin = dotRt.anchorMax = new Vector2(0.5f, 0.5f);
             dotRt.sizeDelta = new Vector2(7f, 7f);
 
-            retObj.SetActive(false);
-
-            // Close-range Pickup / Insert Prompt Pill ONLY
+            // Close-range Pickup / Insert / Ring Rotate Prompt Pill
             actionPromptPill = CreatePill("KingRing_Action_Prompt", cObj.transform,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(220f, 48f),
                 new Color(0.06f, 0.06f, 0.09f, 0.86f), GoldBorder);

@@ -79,6 +79,8 @@ namespace MiniProject.Portals
         [SerializeField] private float revisitedInteractRange = 6.5f;
         [SerializeField] private float revisitedLoopTravelThreshold = 7.5f;
         [SerializeField] private float revisitedLoopOrbitDegThreshold = 240f;
+        [SerializeField] private float revisitedGazeTriggerDelay = 0.55f;
+        [SerializeField] private float revisitDialoguePauseSeconds = 3.0f;
 
         [Header("Outline Glow (Closed Loop)")]
         [SerializeField] private Color outlineGlowColor = new Color(1.0f, 0.86f, 0.28f, 1f);
@@ -114,9 +116,13 @@ namespace MiniProject.Portals
         private Vector3 stairCenterXZ = new Vector3(-13.385f, 0f, -37.62f);
 
         private PlacedCarrot hoveredRevisitedCarrot;
+        private float revisitedGazeHoldTimer = 0f;
+        private bool isRevisitDialogueSequenceRunning = false;
+        private bool lockedMovementForRevisitPause = false;
         private CanvasGroup monologueGroup;
         private Text monologueLabel;
         private Coroutine monologueRoutine;
+        private Coroutine revisitTruthRoutine;
         private Shader cachedRimShader;
 
         // Icon + Number ONLY HUD (zero text!)
@@ -221,6 +227,7 @@ namespace MiniProject.Portals
         private void OnDisable()
         {
             PenroseStairTeleporter.OnAnyPlayerTeleported -= HandlePlayerTeleported;
+            ReleaseRevisitMovementLock();
             if (ActiveInstance == this) ActiveInstance = null;
         }
 
@@ -300,32 +307,49 @@ namespace MiniProject.Portals
             if (!hudVisible || playerController == null || playerController.InputLocked || Cursor.lockState != CursorLockMode.Locked)
             {
                 hoveredRevisitedCarrot = null;
+                revisitedGazeHoldTimer = 0f;
                 return;
             }
 
-            // Before the full loop closes in Level 2-2: gazing at a carrot left 1+ loop ago gives it an individual outline glow,
-            // and clicking Left Click triggers the rabbit's self-talk ("為什麼你在這裡？")!
-            if (enablePenroseLoopMode && !isLoopClosed)
+            // Level 2-2: No closed-loop ring required! Once a previously placed carrot reappears ahead after looping around,
+            // gazing at it briefly (or clicking Left Click) shows "為什麼你在這裡？", pauses briefly, then opens the Old King dialogue!
+            bool alreadyCompletedTruth = footprintPuzzle != null && footprintPuzzle.HasCompletedGaze;
+            if (enablePenroseLoopMode && !isLoopClosed && !isRevisitDialogueSequenceRunning && !alreadyCompletedTruth)
             {
-                hoveredRevisitedCarrot = FindGazedRevisitedCarrot();
-                if (hoveredRevisitedCarrot != null && WasLeftClickPressed())
+                PlacedCarrot gazed = FindGazedRevisitedCarrot();
+                hoveredRevisitedCarrot = gazed;
+
+                if (gazed != null)
                 {
-                    ShowSelfTalkMonologue(StoryContentData.CarrotRevisitMonologue);
+                    revisitedGazeHoldTimer += Time.deltaTime;
+                    if (WasLeftClickPressed() || revisitedGazeHoldTimer >= revisitedGazeTriggerDelay)
+                    {
+                        BeginRevisitedCarrotTruthSequence(gazed);
+                    }
+                }
+                else
+                {
+                    revisitedGazeHoldTimer = Mathf.MoveTowards(revisitedGazeHoldTimer, 0f, Time.deltaTime * 2.5f);
                 }
             }
             else
             {
                 hoveredRevisitedCarrot = null;
+                revisitedGazeHoldTimer = 0f;
             }
 
             // [Q] Place carrot (tap or hold -> respects minPlaceSpacing so holding Q leaves evenly spaced carrots!)
-            if (IsPlaceCarrotHeld() && !isLoopClosed)
+            if (IsPlaceCarrotHeld() && !isLoopClosed && !isRevisitDialogueSequenceRunning)
             {
                 TryPlaceCarrotAtPlayer();
             }
 
-            // [E] Recall nearby carrot inside camera view (disabled once Level 2-2 loop has closed so E interacts with the glowing loop!)
-            if (WasRecallCarrotPressed() && !isLoopClosed)
+            // [E] Recall nearby carrot inside camera view (yield [E] to RuneStoneInteractable when reading a rune stone!)
+            if (WasRecallCarrotPressed() &&
+                !isLoopClosed &&
+                !isRevisitDialogueSequenceRunning &&
+                !RuneStoneInteractable.IsAnyStoneFocused &&
+                RuneStoneInteractable.LastInteractFrame != Time.frameCount)
             {
                 TryRecallCarrotInView();
             }
@@ -410,11 +434,6 @@ namespace MiniProject.Portals
             RebuildPrimaryTransformList();
             RefreshCounterUi();
             PlaySfx(placeSfxClip, 0.42f, UnityEngine.Random.Range(0.95f, 1.08f));
-
-            if (enablePenroseLoopMode && onStairs && !isLoopClosed)
-            {
-                CheckCarrotLoopClosure();
-            }
         }
 
         private bool IsTooCloseToExistingCarrot(Vector3 candidatePos)
@@ -988,7 +1007,7 @@ namespace MiniProject.Portals
                 int warps = penroseTeleportCount - c.placedAtTeleportCount;
 
                 if ((traveled >= revisitedLoopTravelThreshold && orbited >= revisitedLoopOrbitDegThreshold) ||
-                    (warps >= 1 && traveled >= revisitedLoopTravelThreshold))
+                    (warps >= 1 && traveled >= revisitedLoopTravelThreshold && orbited >= 180f))
                 {
                     c.hasBeenLoopedAround = true;
                 }
@@ -1001,8 +1020,8 @@ namespace MiniProject.Portals
 
             PlayerRabbitVisualController vis = playerController.GetComponent<PlayerRabbitVisualController>();
             bool isThirdPerson = vis != null && vis.IsThirdPerson;
-            Vector2 screenCenter = isThirdPerson ? new Vector2(0.5f, 0.46f) : new Vector2(0.5f, 0.5f);
-            float maxViewportRadius = isThirdPerson ? 0.16f : 0.12f;
+            Vector2 screenCenter = isThirdPerson ? new Vector2(0.5f, 0.44f) : new Vector2(0.5f, 0.46f);
+            float maxViewportRadius = isThirdPerson ? 0.22f : 0.18f;
             float maxDistSq = revisitedInteractRange * revisitedInteractRange;
             Vector3 playerPos = playerController.transform.position;
 
@@ -1019,7 +1038,7 @@ namespace MiniProject.Portals
                     GameObject obj = c.layerObjs[k];
                     if (obj == null || !obj.activeInHierarchy) continue;
 
-                    Vector3 targetPos = obj.transform.position + Vector3.up * 0.12f;
+                    Vector3 targetPos = obj.transform.position + Vector3.up * 0.14f;
                     float dSq = (targetPos - playerPos).sqrMagnitude;
                     if (dSq > maxDistSq) continue;
 
@@ -1028,6 +1047,9 @@ namespace MiniProject.Portals
 
                     float err = Vector2.Distance(new Vector2(vp.x, vp.y), screenCenter);
                     if (err > maxViewportRadius) continue;
+
+                    if (!HasLineOfSightToCarrot(targetPos, obj) && !HasLineOfSightToCarrot(obj.transform.position + Vector3.up * 0.30f, obj))
+                        continue;
 
                     float score = err * 3.0f + Mathf.Sqrt(dSq) * 0.08f;
                     if (score < bestScore)
@@ -1041,6 +1063,123 @@ namespace MiniProject.Portals
             return best;
         }
 
+        private bool HasLineOfSightToCarrot(Vector3 targetPos, GameObject carrotObj)
+        {
+            if (mainCam == null) return false;
+            Vector3 origin = mainCam.transform.position;
+            Vector3 toTarget = targetPos - origin;
+            float dist = toTarget.magnitude;
+            if (dist < 0.15f) return true;
+
+            int mask = ~(1 << 2);
+            RaycastHit[] hits = Physics.RaycastAll(origin, toTarget / dist, dist - 0.18f, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider col = hits[i].collider;
+                if (col == null) continue;
+                if (playerController != null && col.transform.IsChildOf(playerController.transform)) continue;
+                if (carrotObj != null && col.transform.IsChildOf(carrotObj.transform)) continue;
+                return false;
+            }
+            return true;
+        }
+
+        private void BeginRevisitedCarrotTruthSequence(PlacedCarrot carrot)
+        {
+            if (isRevisitDialogueSequenceRunning || carrot == null) return;
+
+            isRevisitDialogueSequenceRunning = true;
+            isLoopClosed = true;
+            glowFadeProgress = 0.55f;
+            hoveredRevisitedCarrot = null;
+            revisitedGazeHoldTimer = 0f;
+
+            carrot.isInClosedLoop = true;
+            EnsureOutlineGlowShells(carrot, cachedRimShader);
+
+            closedLoopVisualObjects.Clear();
+            List<Vector3> sparklePositions = new List<Vector3>();
+            for (int k = 0; k < carrot.layerObjs.Count; k++)
+            {
+                if (carrot.layerObjs[k] != null)
+                {
+                    closedLoopVisualObjects.Add(carrot.layerObjs[k]);
+                    sparklePositions.Add(carrot.layerObjs[k].transform.position);
+                }
+            }
+
+            if (footprintPuzzle != null)
+            {
+                footprintPuzzle.PlayRevisitInspirationEffects(sparklePositions);
+            }
+
+            if (revisitTruthRoutine != null) StopCoroutine(revisitTruthRoutine);
+            revisitTruthRoutine = StartCoroutine(RevisitedCarrotTruthSequenceRoutine());
+        }
+
+        private System.Collections.IEnumerator RevisitedCarrotTruthSequenceRoutine()
+        {
+            if (playerController != null)
+            {
+                playerController.MovementLocked = true;
+                lockedMovementForRevisitPause = true;
+            }
+
+            // Show "……為什麼你在這裡？"
+            if (monologueRoutine != null) StopCoroutine(monologueRoutine);
+            if (monologueLabel != null && monologueGroup != null)
+            {
+                monologueLabel.text = StoryContentData.CarrotRevisitMonologue;
+                float fadeIn = 0f;
+                while (fadeIn < 0.25f)
+                {
+                    fadeIn += Time.deltaTime;
+                    monologueGroup.alpha = Mathf.Clamp01(fadeIn / 0.25f);
+                    yield return null;
+                }
+                monologueGroup.alpha = 1f;
+            }
+
+            // Pause for full 3 seconds while "……為什麼你在這裡？" stays visible before Old King's dialogue opens
+            float holdDur = Mathf.Max(0.5f, revisitDialoguePauseSeconds);
+            float held = 0f;
+            while (held < holdDur)
+            {
+                held += Time.deltaTime;
+                yield return null;
+            }
+
+            if (monologueGroup != null)
+            {
+                float fadeOut = 0f;
+                while (fadeOut < 0.25f)
+                {
+                    fadeOut += Time.deltaTime;
+                    monologueGroup.alpha = 1f - Mathf.Clamp01(fadeOut / 0.25f);
+                    yield return null;
+                }
+                monologueGroup.alpha = 0f;
+            }
+
+            ReleaseRevisitMovementLock();
+            isRevisitDialogueSequenceRunning = false;
+            revisitTruthRoutine = null;
+
+            if (footprintPuzzle != null)
+            {
+                footprintPuzzle.TriggerTruthFromRevisitedCarrot(closedLoopVisualObjects);
+            }
+        }
+
+        private void ReleaseRevisitMovementLock()
+        {
+            if (lockedMovementForRevisitPause && playerController != null)
+            {
+                playerController.MovementLocked = false;
+            }
+            lockedMovementForRevisitPause = false;
+        }
+
         private void UpdateCarrotOutlineGlows()
         {
             if (isLoopClosed)
@@ -1051,11 +1190,12 @@ namespace MiniProject.Portals
 
                 for (int i = 0; i < placedCarrots.Count; i++)
                 {
+                    float targetVal = placedCarrots[i].isInClosedLoop ? intensity : 0f;
                     var mats = placedCarrots[i].outlineGlowMaterials;
                     for (int m = 0; m < mats.Count; m++)
                     {
                         if (mats[m] != null)
-                            mats[m].SetFloat(GlowIntensityId, intensity);
+                            mats[m].SetFloat(GlowIntensityId, targetVal);
                     }
                 }
                 return;
@@ -1118,6 +1258,20 @@ namespace MiniProject.Portals
 
         public void ResetAllCarrots()
         {
+            if (revisitTruthRoutine != null)
+            {
+                StopCoroutine(revisitTruthRoutine);
+                revisitTruthRoutine = null;
+            }
+            if (monologueRoutine != null)
+            {
+                StopCoroutine(monologueRoutine);
+                monologueRoutine = null;
+            }
+            ReleaseRevisitMovementLock();
+            isRevisitDialogueSequenceRunning = false;
+            revisitedGazeHoldTimer = 0f;
+
             for (int i = 0; i < placedCarrots.Count; i++)
                 DestroyCarrotEntry(placedCarrots[i]);
             placedCarrots.Clear();

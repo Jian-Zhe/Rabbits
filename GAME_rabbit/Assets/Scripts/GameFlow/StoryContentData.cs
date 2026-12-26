@@ -44,6 +44,7 @@ namespace MiniProject.GameFlow
         public string[] familySickPreLevel2Questions;
         public VillageDialogueReply[] familySickPreLevel2Replies;
         public StoryPage[] ancientBookPages;
+        public StoryPage[] ancientBookLevel2ExtraPages;
 
         // 兔子王國（Level 1 之前）
         public string[] villagePreLevel1Questions;
@@ -61,11 +62,13 @@ namespace MiniProject.GameFlow
 
         // Level 2-2 符文石碑、胡蘿蔔繞圈獨白、老國王真相、跳下空洞通關結算
         public StoryPage runeStoneInscription;
+        public StoryPage altarAct2RuneStoneInscription;
         public string carrotRevisitMonologue;
         public StoryPage[] oldKingTruthPages;
         public StoryPage level2ClearSummary;
 
-        // 創世祭壇（渾天儀）走出拱門的三段結局獨白
+        // 創世祭壇（渾天儀）提醒與走出拱門的三段結局獨白
+        public string altarForgotShortTailPrompt;
         public string[] altarAct1EpilogueLines;
         public string[] altarAct2RingInsertedEpilogueLines;
         public string[] altarAct2NoRingEpilogueLines;
@@ -197,6 +200,25 @@ namespace MiniProject.GameFlow
                 ? Doc.ancientBookPages
                 : new[] { new StoryPage("古籍殘頁", "被遺忘的短尾時代", "從前的兔子尾巴更短、壽命也更長。") };
 
+        public static StoryPage[] AncientBookLevel2ExtraPages =>
+            (Doc.ancientBookLevel2ExtraPages != null && Doc.ancientBookLevel2ExtraPages.Length > 0)
+                ? Doc.ancientBookLevel2ExtraPages
+                : Array.Empty<StoryPage>();
+
+        public static StoryPage[] GetAncientBookPages(bool includeLevel2Extra)
+        {
+            StoryPage[] basePages = AncientBookPages;
+            if (!includeLevel2Extra) return basePages;
+
+            StoryPage[] extra = AncientBookLevel2ExtraPages;
+            if (extra == null || extra.Length == 0) return basePages;
+
+            StoryPage[] combined = new StoryPage[basePages.Length + extra.Length];
+            Array.Copy(basePages, 0, combined, 0, basePages.Length);
+            Array.Copy(extra, 0, combined, basePages.Length, extra.Length);
+            return combined;
+        }
+
         // ---- 兔子王國對話 ----
         public static string[] VillagePreLevel1Questions =>
             (Doc.villagePreLevel1Questions != null && Doc.villagePreLevel1Questions.Length > 0)
@@ -244,6 +266,11 @@ namespace MiniProject.GameFlow
                 ? Doc.runeStoneInscription
                 : new StoryPage("RUNE STONE · 符文石碑", "刻於石碑上的話語", "物理將對深信它的實體生效，\n除非已經深知——一切不曾真正存在。");
 
+        public static StoryPage AltarAct2RuneStoneInscription =>
+            !string.IsNullOrEmpty(Doc.altarAct2RuneStoneInscription.body)
+                ? Doc.altarAct2RuneStoneInscription
+                : new StoryPage("石碑", "刻於石碑上的話語", "從沒有路的地方來到這裡\n也得從沒有路的地方離開");
+
         public static string CarrotRevisitMonologue =>
             !string.IsNullOrEmpty(Doc.carrotRevisitMonologue)
                 ? Doc.carrotRevisitMonologue
@@ -259,7 +286,12 @@ namespace MiniProject.GameFlow
                 ? Doc.level2ClearSummary
                 : new StoryPage("STAGE CLEAR", "以閃爍之書改造機器", "【 遊戲結束 · 輪迴即將重啟 】");
 
-        // ---- 創世祭壇／渾天儀結局獨白 ----
+        // ---- 創世祭壇／渾天儀提醒與結局獨白 ----
+        public static string AltarForgotShortTailPrompt =>
+            !string.IsNullOrEmpty(Doc.altarForgotShortTailPrompt)
+                ? Doc.altarForgotShortTailPrompt
+                : "「我是不是忘記什麼了？」";
+
         public static string[] AltarAct1EpilogueLines =>
             (Doc.altarAct1EpilogueLines != null && Doc.altarAct1EpilogueLines.Length > 0)
                 ? Doc.altarAct1EpilogueLines

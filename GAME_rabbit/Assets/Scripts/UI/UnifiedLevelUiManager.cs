@@ -188,7 +188,12 @@ namespace MiniProject.UI
                 }
             }
 
-            bool externalModalOpen = AltarSanctuaryController.IsUiOpen || VillageDialogueManager.IsDialogueOpen || AncientBookInteractable.IsBookOpen;
+            bool externalModalOpen =
+                AltarSanctuaryController.IsUiOpen ||
+                VillageDialogueManager.IsDialogueOpen ||
+                AncientBookInteractable.IsBookOpen ||
+                MiniProject.Portals.RuneStoneInteractable.IsStandaloneModalOpen ||
+                ArmillarySphereController.IsReminderDialogueOpen;
             if (hudRoot != null && !isPaused && !isDead)
             {
                 bool shouldShowHud = !externalModalOpen;
@@ -201,7 +206,9 @@ namespace MiniProject.UI
                 || MiniProject.Cutscene.AltarSanctuaryIntroCutscene.IsPlaying
                 || MiniProject.Cutscene.AltarSanctuaryIntroCutscene.LastSkipFrame == Time.frameCount
                 || ArmillarySphereController.IsCutscenePlaying
-                || ArmillarySphereController.LastSkipFrame == Time.frameCount;
+                || ArmillarySphereController.LastSkipFrame == Time.frameCount
+                || MiniProject.Portals.RuneStoneInteractable.LastStandaloneCloseFrame == Time.frameCount
+                || ArmillarySphereController.LastReminderCloseFrame == Time.frameCount;
             if (!isDead && !externalModalOpen && !cutsceneBlocking && WasEscapePressed())
             {
                 if (controlsPanel != null && controlsPanel.activeSelf)
@@ -568,7 +575,7 @@ namespace MiniProject.UI
                   "ESC  —  暫停 / 選單"
                 : "W / A / S / D  —  移動\n" +
                   "Left Shift  —  奔跑\n" +
-                  "Space  —  跳躍\n" +
+                  "F  —  跳躍\n" +
                   "E  —  與祭壇 / 兔子對話互動\n" +
                   "V  —  切換第一 / 第三人稱視角\n" +
                   "M  —  開關小地圖\n" +

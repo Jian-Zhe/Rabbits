@@ -571,7 +571,8 @@ namespace MiniProject.GameFlow
 
         private void HandleVoidBlackoutFinished()
         {
-            ShowClearScreen();
+            // 從 Level 2-2 墜落動畫黑屏直接無縫淡入渾天儀場景，不跳出通關 Game UI
+            EnterAltarAfterLevel2(keepBlackoutUntilLoad: true);
         }
 
         #endregion
@@ -1015,10 +1016,20 @@ namespace MiniProject.GameFlow
 
         private void EnterAltarAfterLevel2()
         {
-            CleanupBeforeSceneReload();
+            EnterAltarAfterLevel2(keepBlackoutUntilLoad: false);
+        }
+
+        private void EnterAltarAfterLevel2(bool keepBlackoutUntilLoad)
+        {
+            Time.timeScale = 1f;
+            if (!keepBlackoutUntilLoad)
+            {
+                CleanupBeforeSceneReload();
+            }
             GameProgressState.Level2Cleared = true;
             GameProgressState.NextAltarVisitStage = AltarVisitStage.Act2_WorldRules;
             GameProgressState.HasExplicitAltarVisitStage = true;
+            MiniProject.Altar.ArmillarySphereController.RequestFadeInFromBlack();
             SceneManager.LoadScene("AltarSanctuary");
         }
 
@@ -1380,9 +1391,7 @@ namespace MiniProject.GameFlow
         public void GodShowLevel2ClearScreenDirectly()
         {
             if (resolvedRole != SceneRole.Level2InfiniteStairs) return;
-            Time.timeScale = 1f;
-            CleanupBeforeSceneReload();
-            ShowClearScreen();
+            EnterAltarAfterLevel2(keepBlackoutUntilLoad: false);
         }
 
         private void GodAdvanceVoidFinale()
@@ -1983,7 +1992,7 @@ namespace MiniProject.GameFlow
             string instructions =
                 "W / A / S / D  —  移動\n" +
                 "Left Shift  —  衝刺\n" +
-                "Space  —  跳躍\n" +
+                "F  —  跳躍\n" +
                 "V  —  切換第一 / 第三人稱視角\n" +
                 "M  —  開關小地圖\n" +
                 "滑鼠移動  —  轉動視角\n" +
