@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -32,6 +33,7 @@ namespace MiniProject.Cutscene
         [SerializeField] private float racerForwardYawOffset = 0f;
         [SerializeField] private bool heroShortTail = true;
         [SerializeField] private bool showTheEndCard = true;
+        [SerializeField] private string titleSceneName = "TitleScene";
 
         private struct RacerTrack
         {
@@ -48,6 +50,7 @@ namespace MiniProject.Cutscene
 
         private RacerTrack[] tracks;
         private float elapsed;
+        private bool returningToTitle;
         private Vector3 heroStartPos = new Vector3(0f, 0f, -14.5f);
         private Vector3 heroMidPos = new Vector3(0f, 0f, 2.0f);
         private Vector3 heroFinishPos = new Vector3(0f, 0f, 9.0f);
@@ -60,7 +63,7 @@ namespace MiniProject.Cutscene
         private CanvasGroup endTextGroup;
         private Font uiFont;
 
-        private const float TotalDuration = 27.2f;
+        private const float TotalDuration = 30.0f;
 
         private void Awake()
         {
@@ -96,13 +99,22 @@ namespace MiniProject.Cutscene
 
         private void Update()
         {
+            if (returningToTitle) return;
+
             if (CheckEscapePressed())
             {
-                elapsed = elapsed < 24.2f ? 24.2f : TotalDuration;
-                UpdateRacers(elapsed);
-                UpdateHero(elapsed);
-                UpdateCamera(elapsed);
-                UpdateOverlayUI(elapsed);
+                if (elapsed < 24.2f)
+                {
+                    elapsed = 24.2f;
+                    UpdateRacers(elapsed);
+                    UpdateHero(elapsed);
+                    UpdateCamera(elapsed);
+                    UpdateOverlayUI(elapsed);
+                }
+                else
+                {
+                    ReturnToTitleScene();
+                }
                 return;
             }
 
@@ -117,11 +129,17 @@ namespace MiniProject.Cutscene
             UpdateHero(elapsed);
             UpdateCamera(elapsed);
             UpdateOverlayUI(elapsed);
+
+            if (elapsed >= TotalDuration)
+            {
+                ReturnToTitleScene();
+            }
         }
 
         public void ResetTimeline()
         {
             elapsed = 0f;
+            returningToTitle = false;
             if (heroExpression != null)
             {
                 heroExpression.SetShortTail(heroShortTail);
@@ -475,11 +493,31 @@ namespace MiniProject.Cutscene
 
             if (endTextGroup != null)
             {
-                if (showTheEndCard && t >= 25.0f)
-                    endTextGroup.alpha = Smooth01((t - 25.0f) / 1.4f);
+                if (showTheEndCard && t >= 25.0f && t < 29.8f)
+                {
+                    if (t < 26.4f)
+                        endTextGroup.alpha = Smooth01((t - 25.0f) / 1.4f);
+                    else if (t <= 28.6f)
+                        endTextGroup.alpha = 1f;
+                    else
+                        endTextGroup.alpha = 1f - Smooth01((t - 28.6f) / 1.2f);
+                }
                 else
+                {
                     endTextGroup.alpha = 0f;
+                }
             }
+        }
+
+        private void ReturnToTitleScene()
+        {
+            if (returningToTitle) return;
+            returningToTitle = true;
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            if (!string.IsNullOrEmpty(titleSceneName))
+                SceneManager.LoadScene(titleSceneName);
         }
 
         private static void SetAnimatorRun(Animator anim, float speed, bool isSprinting)
