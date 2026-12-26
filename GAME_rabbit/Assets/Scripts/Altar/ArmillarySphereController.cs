@@ -107,6 +107,7 @@ namespace MiniProject.Altar
         [SerializeField] private float pickupDistance = 1.65f;
         [SerializeField] private float insertDistance = 2.45f;
         [SerializeField] private float valuePerDegree = 0.0042f;
+        [SerializeField] private float keyRotateDegPerSec = 75f;
         [SerializeField] private float maxFollowDegPerSec = 68f;
         [SerializeField] private float followSpringGain = 5.5f;
         [SerializeField] private float lockedCameraSensMultiplier = 0.72f;
@@ -142,12 +143,16 @@ namespace MiniProject.Altar
         private Vector3 hoveredHitWorldPos;
         private InteractiveRing lockedRing;
         private Vector3 lockedGrabLocalPos;
+        private float lockedKeyRightSign = 1f;
         private Vector2 lastValidGrabScreenDir;
         private GameObject grabMarkerObj;
         private float frameSpinSpeedDegPerSec;
 
         private bool isAct1FromLevel1;
         private bool isAct1GateOpened;
+        private bool isRingsDisabledAfterGateOpen;
+        private bool isGateRevealCameraActive;
+        private Camera gateRevealCam;
         private Vector3 gateSlabClosedPos;
         private bool isLooseRingEligible;
         private bool isCarryingKingRing;
@@ -177,6 +182,25 @@ namespace MiniProject.Altar
         private Text toastLabel;
         private Coroutine toastRoutine;
 
+        public static bool IsCutscenePlaying { get; private set; }
+        public static int LastSkipFrame { get; private set; } = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCutsceneStatics()
+        {
+            IsCutscenePlaying = false;
+            LastSkipFrame = -1;
+        }
+
+        private static bool WasEscapeSkipPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                return true;
+#endif
+            return Input.GetKeyDown(KeyCode.Escape);
+        }
+
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int GlowColorId     = Shader.PropertyToID("_GlowColor");
         private static readonly int GlowIntensityId = Shader.PropertyToID("_GlowIntensity");
@@ -195,9 +219,10 @@ namespace MiniProject.Altar
                 isAct1FromLevel1 = !GameProgressState.Level2Cleared;
             }
 
-            // Entering from Level 1 NEVER spawns the dropped King Ring and does not allow inserting/extracting it
+            // Entering from Level 1 NEVER spawns the dropped King Ring and does not allow inserting/extracting it.
+            // In Act 2, start fresh each visit with the loose King Ring ready to pick up and insert.
             isLooseRingEligible = !isAct1FromLevel1;
-            isKingRingInserted = isLooseRingEligible && GameProgressState.KingRingInserted;
+            isKingRingInserted = false;
             isCarryingKingRing = false;
 
             SetupAudio();
@@ -231,8 +256,19 @@ namespace MiniProject.Altar
 
         private void OnDestroy()
         {
+            IsCutscenePlaying = false;
+            if (gateRevealCam != null)
+            {
+                Destroy(gateRevealCam.gameObject);
+                gateRevealCam = null;
+            }
+            if (mainCam != null && !mainCam.enabled)
+                mainCam.enabled = true;
             if (playerController != null)
+            {
                 playerController.ExternalMouseSensitivityMultiplier = 1f;
+                playerController.MovementLocked = false;
+            }
             if (grabMarkerObj != null) Destroy(grabMarkerObj);
             HeroRabbitTailMorphController.ClearLiveOverride();
             if (hudCanvas != null) Destroy(hudCanvas.gameObject);
@@ -338,22 +374,16 @@ namespace MiniProject.Altar
             // - Ring_SkyBrightness: Broad Engraved Zodiac Band (Island 13) -> Sanctuary Torch Count & Brightness
             // - Ring_Decorations:   Inner Vertical Colure Ring (Island 12) -> Sanctuary Plants & Orbs
             // - Ring_BgmVolume:     Celestial Equator Ring (Island 09)     -> Background Music Volume
+            // Reset sanctuary room & protagonist tail to fresh defaults every time entering AltarSanctuary
             RegisterRing(RingControlKind.TailLength, ringTailLength,
-                ComputeMeshPlaneNormalInParent(ringTailLength, Vector3.right), new Color(0.55f, 0.92f, 1.0f), GameProgressState.TailLength01);
+                ComputeMeshPlaneNormalInParent(ringTailLength, Vector3.right), new Color(0.55f, 0.92f, 1.0f), 1.0f);
             RegisterRing(RingControlKind.SkyBrightness, ringSkyBrightness,
-                ComputeMeshPlaneNormalInParent(ringSkyBrightness, new Vector3(-0.17936f, 0.45731f, -0.87103f).normalized), new Color(1.0f, 0.95f, 0.72f), GameProgressState.WorldSkyBrightness01);
+                ComputeMeshPlaneNormalInParent(ringSkyBrightness, new Vector3(-0.17936f, 0.45731f, -0.87103f).normalized), new Color(1.0f, 0.95f, 0.72f), 0.22f);
             RegisterRing(RingControlKind.Decorations, ringDecorations,
-                ComputeMeshPlaneNormalInParent(ringDecorations, Vector3.right), new Color(0.52f, 1.0f, 0.68f), GameProgressState.WorldDecorLevel01);
+                ComputeMeshPlaneNormalInParent(ringDecorations, Vector3.right), new Color(0.52f, 1.0f, 0.68f), 0.35f);
             RegisterRing(RingControlKind.BgmVolume, ringBgmVolume,
-                ComputeMeshPlaneNormalInParent(ringBgmVolume, new Vector3(0f, 0.70711f, -0.70711f).normalized), new Color(0.88f, 0.68f, 1.0f), GameProgressState.WorldBgmVolume01);
-
-            if (ringGateControl == null)
-            {
-                Transform foundGate = transform.Find("ArmillarySphere_Model/Ring_GateControl");
-                if (foundGate != null) ringGateControl = foundGate;
-            }
-            RegisterRing(RingControlKind.GateControl, ringGateControl,
-                ComputeMeshPlaneNormalInParent(ringGateControl, Vector3.up), new Color(1.0f, 0.76f, 0.36f), 0f);
+                ComputeMeshPlaneNormalInParent(ringBgmVolume, new Vector3(0f, 0.70711f, -0.70711f).normalized), new Color(0.88f, 0.68f, 1.0f), 0.65f);
+            // Act 1 exit gate is now triggered by turning Ring_TailLength all the way to the shortest tail (<= 0.02).
         }
 
         private void RegisterRing(RingControlKind kind, Transform tr, Vector3 fixedParentAxis, Color glowCol, float initialVal)
@@ -651,10 +681,9 @@ namespace MiniProject.Altar
 
             // Act 1 (from Level 1):
             //   Archway starts closed by the movable stone wall slab + blocker collider.
-            //   Rotating Ring_GateControl slides the wall upward (playing open_gate) to reveal deep darkness + delicate particles!
+            //   Turning Ring_TailLength to shortest tail slides the wall upward and pans camera to the open archway.
             // Act 2 (after Level 2):
-            //   Archway stays visually sealed by Wall_S_0_1/0_2 (secret walkthrough collider already open).
-            //   Ring_GateControl still rotates freely, but does NOT open the wall — player realizes they can walk straight through!
+            //   Archway stays visually sealed (blocker collider disabled) so the player can walk straight through the wall.
             if (archwaySolidWallObjects != null)
             {
                 for (int i = 0; i < archwaySolidWallObjects.Length; i++)
@@ -787,8 +816,10 @@ namespace MiniProject.Altar
             if (WasReturnToMenuPressed())
             {
                 PersistAllRingValues();
+                if (!isAct1FromLevel1)
+                    GameProgressState.KingModeUnlocked = IsAct2KingUnlockSatisfied();
                 HeroRabbitTailMorphController.ClearLiveOverride();
-                SceneManager.LoadScene("SampleScene");
+                SceneManager.LoadScene("TitleScene");
             }
         }
 
@@ -810,6 +841,15 @@ namespace MiniProject.Altar
 
         private void UpdateGazeRingInteraction()
         {
+            if (isRingsDisabledAfterGateOpen || isGateRevealCameraActive)
+            {
+                hoveredRing = null;
+                ReleaseLockedRing();
+                if (playerController != null) playerController.ExternalMouseSensitivityMultiplier = 1f;
+                UpdateRingGlowsAndReticle(null, isLocked: false);
+                return;
+            }
+
             if (mainCam == null || Cursor.lockState != CursorLockMode.Locked)
             {
                 hoveredRing = null;
@@ -869,77 +909,12 @@ namespace MiniProject.Altar
                     Time.unscaledDeltaTime * 16f);
             }
 
-            // True Gaze-Center Grab-Point Tracking:
-            // The golden grab point P_grab smoothly and slowly follows wherever the center reticle ray points
-            // around the ring's fixed circular orbit!
+            // Click to lock -> hold [A] to rotate left, [D] to rotate right (left click again to release).
             if (lockedRing != null)
             {
                 Transform ringTr = lockedRing.ringTransform;
-                Transform parent = ringTr.parent;
-                Vector3 worldAxis = parent != null
-                    ? parent.TransformDirection(lockedRing.fixedAxisInParent).normalized
-                    : lockedRing.fixedAxisInParent;
-
-                Vector3 grabWorldPos = ringTr.TransformPoint(lockedGrabLocalPos);
-                Vector3 ringCenter = ringTr.position;
-                float axialProj = Vector3.Dot(grabWorldPos - ringCenter, worldAxis);
-                Vector3 orbitCenter = ringCenter + worldAxis * axialProj;
-                Vector3 grabRadial = grabWorldPos - orbitCenter;
-                float orbitRadius = grabRadial.magnitude;
-
-                float deltaDeg = 0f;
-
-                if (orbitRadius > 0.02f)
-                {
-                    Vector3 targetRadial = Vector3.zero;
-                    float rayAxisDot = Vector3.Dot(centerRay.direction, worldAxis);
-
-                    if (Mathf.Abs(rayAxisDot) >= 0.42f)
-                    {
-                        // Ray intersects the ring's exact rotation plane cleanly -> P_grab tracks center reticle 360 deg!
-                        float tPlane = Vector3.Dot(orbitCenter - centerRay.origin, worldAxis) / rayAxisDot;
-                        if (tPlane > 0.15f && tPlane < 14f)
-                        {
-                            Vector3 planeHit = centerRay.origin + centerRay.direction * tPlane;
-                            Vector3 rel = planeHit - orbitCenter;
-                            if (rel.magnitude > 0.05f)
-                                targetRadial = rel.normalized;
-                        }
-                    }
-                    else
-                    {
-                        // Edge-on viewing angle: intersect centerRay with sphere around orbitCenter so P_grab still tracks reticle smoothly!
-                        Vector3 oc = centerRay.origin - orbitCenter;
-                        float b = Vector3.Dot(oc, centerRay.direction);
-                        float c = Vector3.Dot(oc, oc) - orbitRadius * orbitRadius;
-                        float disc = b * b - c;
-                        Vector3 samplePt;
-                        if (disc >= 0f)
-                        {
-                            float tHit = -b - Mathf.Sqrt(disc);
-                            if (tHit < 0.15f) tHit = -b + Mathf.Sqrt(disc);
-                            samplePt = centerRay.origin + centerRay.direction * Mathf.Max(0.2f, tHit);
-                        }
-                        else
-                        {
-                            float tClosest = Mathf.Max(0.2f, -b);
-                            samplePt = centerRay.origin + centerRay.direction * tClosest;
-                        }
-                        Vector3 rel = Vector3.ProjectOnPlane(samplePt - orbitCenter, worldAxis);
-                        if (rel.magnitude > 0.05f)
-                            targetRadial = rel.normalized;
-                    }
-
-                    if (targetRadial.sqrMagnitude > 0.01f)
-                    {
-                        float angleError = Vector3.SignedAngle(grabRadial.normalized, targetRadial, worldAxis);
-                        if (Mathf.Abs(angleError) > 0.35f)
-                        {
-                            float maxStep = maxFollowDegPerSec * Time.deltaTime;
-                            deltaDeg = Mathf.Clamp(angleError * followSpringGain * Time.deltaTime, -maxStep, maxStep);
-                        }
-                    }
-                }
+                float keyInput = ReadRingRotateInput();
+                float deltaDeg = keyInput * lockedKeyRightSign * keyRotateDegPerSec * Time.deltaTime;
 
                 // Also allow gentle scroll wheel fine control
                 float wheel = ReadMouseScroll();
@@ -954,25 +929,20 @@ namespace MiniProject.Altar
                     ringTr.localRotation =
                         Quaternion.AngleAxis(lockedRing.spinAngleDeg, lockedRing.fixedAxisInParent) * lockedRing.baseLocalRotation;
 
-                    if (lockedRing.kind == RingControlKind.GateControl)
+                    // Opposite rotation directions increase vs decrease; once clamped at 0 or 1, ring keeps spinning freely
+                    // and immediately responds the instant rotation reverses!
+                    float newVal = Mathf.Clamp01(lockedRing.value01 - deltaDeg * valuePerDegree);
+                    if (!Mathf.Approximately(newVal, lockedRing.value01))
                     {
-                        // Act 1: rotating the gate ring opens the archway wall upward!
-                        // Act 2: ring still spins freely, but NEVER moves the archway wall (player realizes they can walk through the wall!)
-                        if (isAct1FromLevel1 && !isAct1GateOpened && Mathf.Abs(lockedRing.spinAngleDeg) >= gateOpenTriggerDegrees)
-                        {
-                            StartCoroutine(OpenAct1GateRoutine());
-                        }
+                        lockedRing.value01 = newVal;
+                        ApplyRingEffect(lockedRing.kind, lockedRing.value01, savePref: true);
                     }
-                    else
+
+                    // Act 1: opens when TailLength reaches shortest.
+                    // Act 2: opens when BOTH TailLength reaches shortest AND King Ring is inserted (either order).
+                    if (lockedRing.kind == RingControlKind.TailLength && lockedRing.value01 <= 0.02f)
                     {
-                        // Opposite rotation directions increase vs decrease; once clamped at 0 or 1, ring keeps spinning freely
-                        // and immediately responds the instant rotation reverses!
-                        float newVal = Mathf.Clamp01(lockedRing.value01 - deltaDeg * valuePerDegree);
-                        if (!Mathf.Approximately(newVal, lockedRing.value01))
-                        {
-                            lockedRing.value01 = newVal;
-                            ApplyRingEffect(lockedRing.kind, lockedRing.value01, savePref: true);
-                        }
+                        TryTriggerGateOpen();
                     }
                 }
 
@@ -989,7 +959,11 @@ namespace MiniProject.Altar
             Transform ringTr = ring.ringTransform;
             lockedGrabLocalPos = ringTr.InverseTransformPoint(hitWorldPos);
 
-            // Seed initial screen drag direction cleanly from grabbed point
+            // Lock player walking while controlling a ring so [A]/[D] rotates the ring instead of strafing
+            if (playerController != null)
+                playerController.MovementLocked = true;
+
+            // Compute once which rotation sign moves the grabbed front point to the player's screen-right
             Transform parent = ringTr.parent;
             Vector3 worldAxis = parent != null
                 ? parent.TransformDirection(ring.fixedAxisInParent).normalized
@@ -998,13 +972,16 @@ namespace MiniProject.Altar
             if (grabRadial.sqrMagnitude > 0.0004f)
             {
                 Vector3 posMove = Vector3.Cross(worldAxis, grabRadial.normalized).normalized;
+                float rightDot = Vector3.Dot(posMove, mainCam.transform.right);
+                lockedKeyRightSign = Mathf.Abs(rightDot) >= 0.05f ? Mathf.Sign(rightDot) : 1f;
                 Vector2 sDir = new Vector2(
-                    Vector3.Dot(posMove, mainCam.transform.right),
+                    rightDot,
                     Vector3.Dot(posMove, mainCam.transform.up));
                 lastValidGrabScreenDir = sDir.sqrMagnitude > 0.01f ? sDir.normalized : new Vector2(-1f, 0f);
             }
             else
             {
+                lockedKeyRightSign = 1f;
                 lastValidGrabScreenDir = new Vector2(-1f, 0f);
             }
 
@@ -1017,6 +994,8 @@ namespace MiniProject.Altar
         private void ReleaseLockedRing()
         {
             lockedRing = null;
+            if (playerController != null)
+                playerController.MovementLocked = false;
             if (grabMarkerObj != null) grabMarkerObj.SetActive(false);
         }
 
@@ -1077,6 +1056,24 @@ namespace MiniProject.Altar
             return Input.mouseScrollDelta.y;
         }
 
+        private static float ReadRingRotateInput()
+        {
+            bool left = false;
+            bool right = false;
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null)
+            {
+                left |= Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed;
+                right |= Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed;
+            }
+#else
+            left |= Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
+            right |= Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
+#endif
+            if (left == right) return 0f;
+            return right ? 1f : -1f;
+        }
+
         private InteractiveRing FindClosestRingAlongRay(Ray ray, out Vector3 bestHitPoint)
         {
             bestHitPoint = Vector3.zero;
@@ -1131,6 +1128,7 @@ namespace MiniProject.Altar
 
             // Animate clear high-contrast center reticle
             bool canPlayerMove = !MiniProject.Cutscene.AltarSanctuaryIntroCutscene.IsPlaying
+                && !isGateRevealCameraActive
                 && (playerController == null || !playerController.InputLocked);
             bool showReticle = canPlayerMove && Cursor.lockState == CursorLockMode.Locked && !UnifiedLevelUiManager.IsOverlayOpen;
             if (reticleRingRT != null)
@@ -1398,7 +1396,7 @@ namespace MiniProject.Altar
                     }
                 }
             }
-            // Allow extracting the inserted King Ring back out anytime when standing close to the Armillary Sphere!
+            // Allow extracting the inserted King Ring back out anytime in Act 2
             else if (isKingRingInserted)
             {
                 Vector3 sphereBase = transform.position;
@@ -1423,19 +1421,86 @@ namespace MiniProject.Altar
                 }
             }
 
+            if (string.IsNullOrEmpty(promptMsg) && lockedRing != null)
+            {
+                promptMsg = "[A] 往左轉   [D] 往右轉   [左鍵] 放開";
+            }
+
             if (actionPromptPill != null)
             {
                 bool show = !string.IsNullOrEmpty(promptMsg);
                 if (actionPromptPill.activeSelf != show) actionPromptPill.SetActive(show);
                 if (show && actionPromptLabel != null)
+                {
+                    actionPromptLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
                     actionPromptLabel.text = promptMsg;
+                    RectTransform pillRt = actionPromptPill.GetComponent<RectTransform>();
+                    if (pillRt != null)
+                    {
+                        float targetW = Mathf.Max(220f, actionPromptLabel.preferredWidth + 44f);
+                        pillRt.sizeDelta = new Vector2(targetW, pillRt.sizeDelta.y);
+                    }
+                }
             }
+        }
+
+        private void TryTriggerGateOpen()
+        {
+            if (!isAct1FromLevel1 || isAct1GateOpened) return;
+            if (GetRingValue(RingControlKind.TailLength) > 0.02f) return;
+
+            for (int i = 0; i < rings.Count; i++)
+            {
+                if (rings[i].kind == RingControlKind.TailLength)
+                {
+                    rings[i].value01 = 0f;
+                    break;
+                }
+            }
+            ApplyRingEffect(RingControlKind.TailLength, 0f, savePref: true);
+            frameSpinSpeedDegPerSec = 0f;
+            isRingsDisabledAfterGateOpen = true;
+            ReleaseLockedRing();
+            StartCoroutine(OpenAct1GateRoutine());
         }
 
         private IEnumerator OpenAct1GateRoutine()
         {
             if (isAct1GateOpened) yield break;
             isAct1GateOpened = true;
+            isGateRevealCameraActive = true;
+            IsCutscenePlaying = true;
+
+            if (playerController != null)
+            {
+                playerController.InputLocked = true;
+                playerController.MovementLocked = true;
+            }
+            if (reticleRingRT != null) reticleRingRT.gameObject.SetActive(false);
+            if (actionPromptPill != null) actionPromptPill.SetActive(false);
+
+            // Create temporary reveal camera smoothly panning from current view toward the opening archway gate
+            Vector3 camStartPos = mainCam != null ? mainCam.transform.position : new Vector3(0f, 1.5f, 4.0f);
+            Quaternion camStartRot = mainCam != null ? mainCam.transform.rotation : Quaternion.Euler(0f, 180f, 0f);
+            Vector3 gateTarget = (archwayGateWallSlab != null ? gateSlabClosedPos : new Vector3(0f, 2f, -12f)) + Vector3.up * 1.5f;
+            Vector3 camGoalPos = new Vector3(2.2f, 2.35f, -4.2f);
+            Quaternion camGoalRot = Quaternion.LookRotation((gateTarget - camGoalPos).normalized, Vector3.up);
+
+            if (mainCam != null)
+            {
+                GameObject revealObj = new GameObject("GateRevealCamera");
+                gateRevealCam = revealObj.AddComponent<Camera>();
+                gateRevealCam.fieldOfView = mainCam.fieldOfView;
+                gateRevealCam.nearClipPlane = mainCam.nearClipPlane;
+                gateRevealCam.farClipPlane = mainCam.farClipPlane;
+                gateRevealCam.clearFlags = mainCam.clearFlags;
+                gateRevealCam.backgroundColor = mainCam.backgroundColor;
+                gateRevealCam.cullingMask = mainCam.cullingMask;
+                gateRevealCam.depth = mainCam.depth + 5f;
+                gateRevealCam.transform.position = camStartPos;
+                gateRevealCam.transform.rotation = camStartRot;
+                mainCam.enabled = false;
+            }
 
             // Play open_gate sound resonating from the archway!
             if (openGateSfxClip != null)
@@ -1459,36 +1524,85 @@ namespace MiniProject.Altar
                 archwayVoidParticles.Play();
             }
 
-            // Smoothly raise the stone wall slab upward until it disappears into the ceiling!
-            if (archwayGateWallSlab != null)
+            // Smoothly pan camera to the gate while raising the stone wall slab upward into the ceiling!
+            Vector3 startPos = archwayGateWallSlab != null ? gateSlabClosedPos : Vector3.zero;
+            Vector3 endPos = startPos + Vector3.up * gateRiseDistance;
+            float dur = Mathf.Max(0.85f, gateRiseDuration);
+            const float panDur = 0.85f;
+            float elapsed = 0f;
+            bool blockerDisabled = false;
+
+            bool skipped = false;
+            while (elapsed < dur && !skipped)
             {
-                Vector3 startPos = gateSlabClosedPos;
-                Vector3 endPos = startPos + Vector3.up * gateRiseDistance;
-                float dur = Mathf.Max(0.4f, gateRiseDuration);
-                float elapsed = 0f;
-                bool blockerDisabled = false;
-
-                while (elapsed < dur)
+                if (WasEscapeSkipPressed())
                 {
-                    elapsed += Time.deltaTime;
-                    float u = Mathf.Clamp01(elapsed / dur);
-                    float eased = u * u * (3f - 2f * u);
-                    archwayGateWallSlab.position = Vector3.Lerp(startPos, endPos, eased);
+                    LastSkipFrame = Time.frameCount;
+                    skipped = true;
+                    break;
+                }
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / dur);
+                float eased = u * u * (3f - 2f * u);
 
+                if (gateRevealCam != null)
+                {
+                    float panU = Mathf.Clamp01(elapsed / panDur);
+                    float panEased = panU * panU * (3f - 2f * panU);
+                    gateRevealCam.transform.position = Vector3.Lerp(camStartPos, camGoalPos, panEased);
+                    gateRevealCam.transform.rotation = Quaternion.Slerp(camStartRot, camGoalRot, panEased);
+                }
+
+                if (archwayGateWallSlab != null)
+                {
+                    archwayGateWallSlab.position = Vector3.Lerp(startPos, endPos, eased);
                     if (!blockerDisabled && u >= 0.42f && archwayGateBlockerCollider != null)
                     {
                         archwayGateBlockerCollider.enabled = false;
                         blockerDisabled = true;
                     }
-                    yield return null;
                 }
+                yield return null;
+            }
 
+            if (archwayGateWallSlab != null)
+            {
                 archwayGateWallSlab.position = endPos;
                 archwayGateWallSlab.gameObject.SetActive(false);
             }
-
             if (archwayGateBlockerCollider != null)
                 archwayGateBlockerCollider.enabled = false;
+
+            // Brief hold so the player clearly sees the open exit archway
+            float holdElapsed = 0f;
+            while (holdElapsed < 0.55f && !skipped)
+            {
+                if (WasEscapeSkipPressed())
+                {
+                    LastSkipFrame = Time.frameCount;
+                    skipped = true;
+                    break;
+                }
+                holdElapsed += Time.deltaTime;
+                yield return null;
+            }
+
+            // Hand camera & movement control back facing the open archway (-Z)
+            if (mainCam != null) mainCam.enabled = true;
+            if (gateRevealCam != null)
+            {
+                Destroy(gateRevealCam.gameObject);
+                gateRevealCam = null;
+            }
+            if (playerController != null)
+            {
+                playerController.SetLookAngles(180f, -2f);
+                playerController.InputLocked = false;
+                playerController.MovementLocked = false;
+                playerController.SetCursorLocked(true);
+            }
+            isGateRevealCameraActive = false;
+            IsCutscenePlaying = false;
         }
 
         private void CheckArchwaySecretPassage()
@@ -1496,16 +1610,24 @@ namespace MiniProject.Altar
             if (isArchwayEndingPlaying || playerController == null) return;
             if (isAct1FromLevel1 && !isAct1GateOpened) return;
             Vector3 pPos = playerController.transform.position;
-            // Player walked through Entrance_Arch (Z = -12.0)!
-            if (pPos.z < -12.05f && Mathf.Abs(pPos.x) < 1.85f)
+            // In Act 1, crossing the open archway (-12.05) triggers epilogue;
+            // in Act 2, require the rabbit to walk completely out past the south wall (-13.65).
+            float triggerZ = isAct1FromLevel1 ? -12.05f : -13.65f;
+            if (pPos.z < triggerZ && Mathf.Abs(pPos.x) < 1.85f)
             {
                 StartCoroutine(PlayArchwayEndingRoutine());
             }
         }
 
+        private bool IsAct2KingUnlockSatisfied()
+        {
+            return isKingRingInserted && GetRingValue(RingControlKind.TailLength) <= 0.10f;
+        }
+
         private IEnumerator PlayArchwayEndingRoutine()
         {
             isArchwayEndingPlaying = true;
+            IsCutscenePlaying = true;
             ReleaseLockedRing();
             PersistAllRingValues();
 
@@ -1577,8 +1699,15 @@ namespace MiniProject.Altar
             bool endingMusicStarted = false;
             float endingMusicElapsed = 0f;
             const float endingMusicFadeInDur = 2.2f;
-            while (elapsed < fadeToBlackDur)
+            bool skippedEnding = false;
+            while (elapsed < fadeToBlackDur && !skippedEnding)
             {
+                if (WasEscapeSkipPressed())
+                {
+                    LastSkipFrame = Time.frameCount;
+                    skippedEnding = true;
+                    break;
+                }
                 float dt = Time.unscaledDeltaTime;
                 elapsed += dt;
                 float u = Mathf.Clamp01(elapsed / fadeToBlackDur);
@@ -1614,8 +1743,14 @@ namespace MiniProject.Altar
             // Brief breath in darkness while ending music finishes blooming
             float pauseElapsed = 0f;
             const float preTextPause = 0.65f;
-            while (pauseElapsed < preTextPause)
+            while (pauseElapsed < preTextPause && !skippedEnding)
             {
+                if (WasEscapeSkipPressed())
+                {
+                    LastSkipFrame = Time.frameCount;
+                    skippedEnding = true;
+                    break;
+                }
                 float dt = Time.unscaledDeltaTime;
                 pauseElapsed += dt;
                 if (endingMusicStarted && endingMusicSource != null && endingMusicElapsed < endingMusicFadeInDur)
@@ -1635,56 +1770,94 @@ namespace MiniProject.Altar
             {
                 lines = StoryContentData.AltarAct1EpilogueLines;
             }
-            else if (isKingRingInserted)
-            {
-                lines = StoryContentData.AltarAct2RingInsertedEpilogueLines;
-            }
             else
             {
-                lines = StoryContentData.AltarAct2NoRingEpilogueLines;
+                bool unlockedKing = IsAct2KingUnlockSatisfied();
+                GameProgressState.KingModeUnlocked = unlockedKing;
+                lines = unlockedKing
+                    ? StoryContentData.AltarAct2RingInsertedEpilogueLines
+                    : StoryContentData.AltarAct2NoRingEpilogueLines;
             }
 
-            for (int i = 0; i < lines.Length; i++)
+            for (int i = 0; i < lines.Length && !skippedEnding; i++)
             {
                 epText.text = lines[i];
 
                 // Fade text in
                 float t = 0f;
-                while (t < 1.05f)
+                while (t < 1.05f && !skippedEnding)
                 {
+                    if (WasEscapeSkipPressed())
+                    {
+                        LastSkipFrame = Time.frameCount;
+                        skippedEnding = true;
+                        break;
+                    }
                     t += Time.unscaledDeltaTime;
                     float a = Mathf.Clamp01(t / 1.05f);
                     epText.color = new Color(0.95f, 0.94f, 0.90f, a * a * (3f - 2f * a));
                     yield return null;
                 }
+                if (skippedEnding) break;
                 epText.color = new Color(0.95f, 0.94f, 0.90f, 1f);
 
                 // Hold smoothly (player may also click / press Space / Enter after 1.1s to advance)
                 float hold = 0f;
                 const float maxHold = 4.2f;
-                while (hold < maxHold)
+                while (hold < maxHold && !skippedEnding)
                 {
+                    if (WasEscapeSkipPressed())
+                    {
+                        LastSkipFrame = Time.frameCount;
+                        skippedEnding = true;
+                        break;
+                    }
                     hold += Time.unscaledDeltaTime;
                     if (hold >= 1.1f && WasEndingAdvancePressed())
                         break;
                     yield return null;
                 }
+                if (skippedEnding) break;
 
                 // Fade text out
                 t = 0f;
-                while (t < 0.85f)
+                while (t < 0.85f && !skippedEnding)
                 {
+                    if (WasEscapeSkipPressed())
+                    {
+                        LastSkipFrame = Time.frameCount;
+                        skippedEnding = true;
+                        break;
+                    }
                     t += Time.unscaledDeltaTime;
                     float a = 1f - Mathf.Clamp01(t / 0.85f);
                     epText.color = new Color(0.95f, 0.94f, 0.90f, a * a * (3f - 2f * a));
                     yield return null;
                 }
+                if (skippedEnding) break;
                 epText.color = new Color(0.95f, 0.94f, 0.90f, 0f);
-                yield return new WaitForSecondsRealtime(0.35f);
+                float gap = 0f;
+                while (gap < 0.35f && !skippedEnding)
+                {
+                    if (WasEscapeSkipPressed())
+                    {
+                        LastSkipFrame = Time.frameCount;
+                        skippedEnding = true;
+                        break;
+                    }
+                    gap += Time.unscaledDeltaTime;
+                    yield return null;
+                }
             }
 
-            // Step 3: Gently fade remaining music out and return to Main Menu (SampleScene)
-            if (endingMusicSource != null && endingMusicSource.isPlaying)
+            // Step 3: Gently fade remaining music out and return to TitleScene
+            if (skippedEnding)
+            {
+                if (endingMusicSource != null && endingMusicSource.isPlaying)
+                    endingMusicSource.Stop();
+                SetSanctuaryBgmGainVolume(0f);
+            }
+            else if (endingMusicSource != null && endingMusicSource.isPlaying)
             {
                 float musicEndStart = endingMusicSource.volume;
                 float outT = 0f;
@@ -1710,10 +1883,11 @@ namespace MiniProject.Altar
                 SetSanctuaryBgmGainVolume(0f);
             }
 
+            IsCutscenePlaying = false;
             HeroRabbitTailMorphController.ClearLiveOverride();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            SceneManager.LoadScene("SampleScene");
+            SceneManager.LoadScene("TitleScene");
         }
 
         private static bool WasEndingAdvancePressed()

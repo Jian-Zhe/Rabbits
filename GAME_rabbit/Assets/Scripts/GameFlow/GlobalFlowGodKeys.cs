@@ -17,7 +17,7 @@ namespace MiniProject.GameFlow
     ///   1 : RabbitKingdom_Night 老國王旁邊（可與老國王對話及拿取身旁古籍）
     ///   2 : 將 Level1_Main 玩家血量調到 1000（若不在 Level1_Main 會先載入場景再套用）
     ///   3 : AltarSanctuary 第一階段（調短尾巴並走出拱門回主畫面）
-    ///   4 : 主畫面（已設定短尾狀態，點「開始遊戲」進入 Level 2 前兔子王國中央島）
+    ///   4 : 第二輪開頭（從 AltarSanctuary 第一次出來後，RabbitKingdom_Night 小島自動與三位家人對話）
     ///   5 : RabbitKingdom_Night 中央廣場傳送門前（走一步即進下一關；已在王國時保留當前階段目標）
     ///   6 : Level 2-1 破碎傳送門解答視角前（點左鍵即進 Level 2-2）
     ///   7 : Level 2-2 無限階梯中央空洞已解鎖（跳下即觸發通關過場；再按一次 7 直達通關畫面）
@@ -75,7 +75,7 @@ namespace MiniProject.GameFlow
 
             Debug.Log(
                 "<color=cyan>[GodKeys 1-9, 0 已啟用]</color> " +
-                "1:兔子王國老國王旁 | 2:Level1玩家血量1000 | 3:祭壇1(短尾) | 4:主畫面(已設短尾) | " +
+                "1:兔子王國老國王旁 | 2:Level1玩家血量1000 | 3:祭壇1(短尾) | 4:第二輪開頭(家人對話) | " +
                 "5:兔子王國(再按到傳送門) | 6:Level2-1(再按對齊傳送門) | 7:Level2-2(再按直達通關) | " +
                 "8:祭壇2(修改世界規則) | 9:主畫面(已解鎖國王) | 0:重置進度回主畫面");
         }
@@ -153,8 +153,10 @@ namespace MiniProject.GameFlow
             PrepareTransition();
             pendingAction = PendingPostLoadAction.None;
             GameProgressState.TailSetToShort = true;
-            ShowToast("[GodKey 4] 主畫面（已設定短尾）— 點「開始遊戲」可進入兔子王國");
-            SceneManager.LoadScene("SampleScene");
+            GameProgressState.Level2Cleared = false;
+            GameProgressState.PendingOpeningFamilyDialogue = true;
+            ShowToast("[GodKey 4] 第二輪開頭：兔子王國小島（與三位家人對話）");
+            SceneManager.LoadScene("RabbitKingdom_Night");
         }
 
         private void HandleKey5()
@@ -234,9 +236,10 @@ namespace MiniProject.GameFlow
             PrepareTransition();
             pendingAction = PendingPostLoadAction.None;
             GameProgressState.TailSetToShort = true;
+            GameProgressState.Level2Cleared = true;
             GameProgressState.KingModeUnlocked = true;
-            ShowToast("[GodKey 9] 主畫面（已解鎖國王角色）— 可測試「以國王角色遊玩」");
-            SceneManager.LoadScene("SampleScene");
+            ShowToast("[GodKey 9] 主畫面（已解鎖「以國王角色遊玩」）");
+            SceneManager.LoadScene("TitleScene");
         }
 
         private void HandleKey0()
@@ -244,8 +247,8 @@ namespace MiniProject.GameFlow
             PrepareTransition();
             pendingAction = PendingPostLoadAction.None;
             GameProgressState.ResetAllProgress();
-            ShowToast("[GodKey 0] 已重置全部進度並返回初始主畫面");
-            SceneManager.LoadScene("SampleScene");
+            ShowToast("[GodKey 0] 已重置全部進度並返回初始標題畫面");
+            SceneManager.LoadScene("TitleScene");
         }
 
         private void PrepareTransition()

@@ -847,7 +847,7 @@ namespace MiniProject.GameFlow
             CleanupBeforeSceneReload();
             s_skipMenuOnNextLoad = false;
             s_transitioningFromLevel1 = false;
-            LoadLevel1Scene();
+            SceneManager.LoadScene("TitleScene");
         }
 
         private void LoadLevel1Scene()
@@ -883,7 +883,6 @@ namespace MiniProject.GameFlow
         public void QuitGame()
         {
             Time.timeScale = 1f;
-            GameProgressState.ResetAllProgress();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

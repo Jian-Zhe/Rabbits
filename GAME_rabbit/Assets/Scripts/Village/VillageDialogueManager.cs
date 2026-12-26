@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -49,6 +51,9 @@ namespace MiniProject.Village
         private Text playerQuestionTxt;
         private Text npcNameTxt;
         private Text npcReplyTxt;
+        private Text closeBtnLabel;
+        private bool isPlayingOpeningSequence;
+        private bool openingStepAdvanceRequested;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -80,10 +85,19 @@ namespace MiniProject.Village
         {
             playerController = FindAnyObjectByType<PlayerController>();
             allNpcs = FindObjectsByType<VillageRabbitNpc>(FindObjectsInactive.Exclude);
+
+            if (GameProgressState.PendingOpeningFamilyDialogue)
+            {
+                GameProgressState.PendingOpeningFamilyDialogue = false;
+                isPlayingOpeningSequence = true;
+                IsDialogueOpen = true;
+                StartCoroutine(PlayOpeningFamilyDialogueSequenceRoutine());
+            }
         }
 
         private void OnDestroy()
         {
+            isPlayingOpeningSequence = false;
             IsDialogueOpen = false;
             if (talkingNpc != null) talkingNpc.SetDialogueFocus(null);
             if (dialogueCanvas != null) Destroy(dialogueCanvas.gameObject);
@@ -299,6 +313,16 @@ namespace MiniProject.Village
 
         public void CloseDialogue()
         {
+            if (isPlayingOpeningSequence)
+            {
+                if (Time.unscaledTime >= openCooldownUntil)
+                {
+                    openingStepAdvanceRequested = true;
+                    openCooldownUntil = Time.unscaledTime + 0.22f;
+                }
+                return;
+            }
+
             if (!IsDialogueOpen) return;
             IsDialogueOpen = false;
             openCooldownUntil = Time.unscaledTime + 0.18f;
@@ -311,6 +335,109 @@ namespace MiniProject.Village
 
             if (dialoguePanel != null) dialoguePanel.SetActive(false);
 
+            if (playerController != null)
+            {
+                playerController.InputLocked = false;
+                playerController.SetCursorLocked(true);
+            }
+        }
+
+        private IEnumerator PlayOpeningFamilyDialogueSequenceRoutine()
+        {
+            // Wait 1 frame so RabbitKingdomFlowController.Start() finishes teleporting the player to the small island spawn
+            yield return null;
+
+            if (playerController == null)
+                playerController = FindAnyObjectByType<PlayerController>();
+            if (allNpcs == null || allNpcs.Length == 0)
+                allNpcs = FindObjectsByType<VillageRabbitNpc>(FindObjectsInactive.Exclude);
+
+            var familyNpcs = new List<VillageRabbitNpc>();
+            if (allNpcs != null)
+            {
+                foreach (var npc in allNpcs)
+                {
+                    if (npc != null && npc.name.Contains("Family_Sick"))
+                        familyNpcs.Add(npc);
+                }
+                familyNpcs.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            }
+
+            if (promptObj != null) promptObj.SetActive(false);
+            if (playerController != null)
+            {
+                playerController.InputLocked = true;
+                playerController.SetCursorLocked(false);
+            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            bool isBeforeLevel2 = GameProgressState.TailSetToShort;
+            string[] questions = isBeforeLevel2
+                ? StoryContentData.FamilySickPreLevel2Questions
+                : StoryContentData.FamilySickPreLevel1Questions;
+            VillageDialogueReply[] replies = isBeforeLevel2
+                ? StoryContentData.FamilySickPreLevel2Replies
+                : StoryContentData.FamilySickPreLevel1Replies;
+
+            if (replies != null && replies.Length > 0)
+            {
+                for (int i = 0; i < replies.Length; i++)
+                {
+                    VillageRabbitNpc npc = i < familyNpcs.Count ? familyNpcs[i] : null;
+                    if (npc != null && playerController != null)
+                    {
+                        talkingNpc = npc;
+                        npc.SetDialogueFocus(playerController.transform);
+
+                        Vector3 toNpc = npc.transform.position - playerController.transform.position;
+                        toNpc.y = 0f;
+                        if (toNpc.sqrMagnitude > 0.001f)
+                        {
+                            float yawToNpc = Mathf.Atan2(toNpc.x, toNpc.z) * Mathf.Rad2Deg;
+                            playerController.SetLookAngles(yawToNpc, 6f);
+                        }
+                    }
+
+                    if (playerQuestionTxt != null)
+                    {
+                        playerQuestionTxt.text = (questions != null && questions.Length > 0)
+                            ? questions[i % questions.Length]
+                            : "";
+                    }
+                    if (npcNameTxt != null) npcNameTxt.text = replies[i].speaker;
+                    if (npcReplyTxt != null) npcReplyTxt.text = replies[i].reply;
+                    if (closeBtnLabel != null)
+                    {
+                        closeBtnLabel.text = (i < replies.Length - 1)
+                            ? "下 一 位 家 人  [E / Space]"
+                            : "開 始 探 索  [E / Space]";
+                    }
+
+                    if (dialoguePanel != null)
+                    {
+                        dialoguePanel.SetActive(true);
+                        Canvas.ForceUpdateCanvases();
+                        LayoutRebuilder.ForceRebuildLayoutImmediate(cardRT);
+                    }
+
+                    openCooldownUntil = Time.unscaledTime + 0.25f;
+                    openingStepAdvanceRequested = false;
+                    while (!openingStepAdvanceRequested)
+                        yield return null;
+
+                    if (npc != null)
+                        npc.SetDialogueFocus(null);
+                }
+            }
+
+            isPlayingOpeningSequence = false;
+            talkingNpc = null;
+            IsDialogueOpen = false;
+            if (closeBtnLabel != null) closeBtnLabel.text = "結 束 對 話  [E / Space]";
+            if (dialoguePanel != null) dialoguePanel.SetActive(false);
+
+            openCooldownUntil = Time.unscaledTime + 0.22f;
             if (playerController != null)
             {
                 playerController.InputLocked = false;
@@ -398,8 +525,9 @@ namespace MiniProject.Village
             fLe.preferredHeight = 48f;
             fLe.minHeight = 48f;
 
-            CreateLayoutButton("CloseTalkBtn", footRow.transform, "結 束 對 話  [E / Space]", 250f, 46f,
+            GameObject closeBtnObj = CreateLayoutButton("CloseTalkBtn", footRow.transform, "結 束 對 話  [E / Space]", 250f, 46f,
                 GoldBtnNormal, GoldBtnHover, GoldBtnText, CloseDialogue);
+            closeBtnLabel = closeBtnObj.GetComponentInChildren<Text>(true);
 
             dialoguePanel.SetActive(false);
         }

@@ -109,9 +109,33 @@ namespace MiniProject.Cutscene
 
         private void Update()
         {
+            if (WasEscapePressed())
+            {
+                if (currentTime < totalDuration - 0.05f)
+                {
+                    currentTime = totalDuration;
+                    EvaluateAtTime(currentTime);
+                }
+                else
+                {
+                    UnityEngine.SceneManagement.SceneManager.LoadScene("TitleScene");
+                }
+                return;
+            }
+
             if (!autoPlay) return;
             currentTime = Mathf.Min(totalDuration, currentTime + Time.deltaTime);
             EvaluateAtTime(currentTime);
+        }
+
+        private static bool WasEscapePressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Keyboard.current != null &&
+                UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+                return true;
+#endif
+            return Input.GetKeyDown(KeyCode.Escape);
         }
 
         public void EvaluateAtTime(float t)

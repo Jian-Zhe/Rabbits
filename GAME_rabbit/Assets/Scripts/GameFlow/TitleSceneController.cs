@@ -21,6 +21,7 @@ namespace MiniProject.GameFlow
         [SerializeField] private Texture2D backgroundTexture;
         [SerializeField] private string gameTitle = "How the Rabbit Lost Its Long Tail";
         [SerializeField] private string startSceneName = "RabbitKingdom_Night";
+        [SerializeField] private string kingModeSceneName = "RabbitKingdom_Night";
 
         [Header("Fade-In Timing")]
         [SerializeField] private float delayBeforeFadeIn = 1.4f;
@@ -30,6 +31,10 @@ namespace MiniProject.GameFlow
         private static readonly Color GoldBtnNormal = new Color(0.84f, 0.68f, 0.28f, 0.96f);
         private static readonly Color GoldBtnHover = new Color(0.96f, 0.82f, 0.42f, 1f);
         private static readonly Color GoldBtnText = new Color(0.08f, 0.08f, 0.10f, 1f);
+        private static readonly Color KingBtnNormal = new Color(0.70f, 0.50f, 0.16f, 0.98f);
+        private static readonly Color KingBtnHover = new Color(0.88f, 0.68f, 0.26f, 1f);
+        private static readonly Color NewGameBtnNormal = new Color(0.18f, 0.25f, 0.36f, 0.95f);
+        private static readonly Color NewGameBtnHover = new Color(0.28f, 0.38f, 0.54f, 1f);
         private static readonly Color QuitBtnNormal = new Color(0.12f, 0.13f, 0.18f, 0.92f);
         private static readonly Color QuitBtnHover = new Color(0.32f, 0.17f, 0.20f, 0.98f);
 
@@ -87,13 +92,37 @@ namespace MiniProject.GameFlow
             overlayGroup.blocksRaycasts = true;
         }
 
-        private void OnStartGameClicked()
+        private void OnNewGameClicked()
         {
             if (isTransitioning) return;
-            StartCoroutine(StartGameRoutine());
+            GameProgressState.ResetAllProgress();
+            GameProgressState.PendingOpeningFamilyDialogue = true;
+            StartCoroutine(TransitionToSceneRoutine(string.IsNullOrEmpty(startSceneName) ? "RabbitKingdom_Night" : startSceneName));
         }
 
-        private IEnumerator StartGameRoutine()
+        private void OnContinueGameClicked()
+        {
+            if (isTransitioning) return;
+            if (GameProgressState.KingModeUnlocked)
+            {
+                GameProgressState.PendingOpeningFamilyDialogue = false;
+                StartCoroutine(TransitionToSceneRoutine(string.IsNullOrEmpty(kingModeSceneName) ? "RabbitKingdom_Night" : kingModeSceneName));
+            }
+            else if (GameProgressState.Level2Cleared)
+            {
+                GameProgressState.NextAltarVisitStage = AltarVisitStage.Act2_WorldRules;
+                GameProgressState.HasExplicitAltarVisitStage = true;
+                GameProgressState.PendingOpeningFamilyDialogue = false;
+                StartCoroutine(TransitionToSceneRoutine("AltarSanctuary"));
+            }
+            else
+            {
+                GameProgressState.PendingOpeningFamilyDialogue = true;
+                StartCoroutine(TransitionToSceneRoutine(string.IsNullOrEmpty(startSceneName) ? "RabbitKingdom_Night" : startSceneName));
+            }
+        }
+
+        private IEnumerator TransitionToSceneRoutine(string targetScene)
         {
             isTransitioning = true;
             if (overlayGroup != null)
@@ -116,14 +145,13 @@ namespace MiniProject.GameFlow
                 blackoutGroup.alpha = 1f;
             }
 
-            SceneManager.LoadScene(string.IsNullOrEmpty(startSceneName) ? "RabbitKingdom_Night" : startSceneName);
+            SceneManager.LoadScene(targetScene);
         }
 
         private void OnQuitGameClicked()
         {
             if (isTransitioning) return;
             Time.timeScale = 1f;
-            GameProgressState.ResetAllProgress();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -225,21 +253,38 @@ namespace MiniProject.GameFlow
             btnColRT.anchorMin = new Vector2(0.5f, 0f);
             btnColRT.anchorMax = new Vector2(0.5f, 0f);
             btnColRT.pivot = new Vector2(0.5f, 0f);
-            btnColRT.anchoredPosition = new Vector2(0f, 76f);
-            btnColRT.sizeDelta = new Vector2(360f, 144f);
+            btnColRT.anchoredPosition = new Vector2(0f, 56f);
+            btnColRT.sizeDelta = new Vector2(380f, 220f);
 
             VerticalLayoutGroup vlg = btnCol.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 18f;
+            vlg.spacing = 14f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = false;
             vlg.childControlHeight = false;
             vlg.childForceExpandWidth = false;
             vlg.childForceExpandHeight = false;
 
-            CreateButton("StartGameBtn", btnCol.transform, "開 始 遊 戲", 320f, 60f,
-                GoldBtnNormal, GoldBtnHover, GoldBtnText, OnStartGameClicked);
+            if (GameProgressState.HasSavedProgress)
+            {
+                if (GameProgressState.KingModeUnlocked)
+                {
+                    CreateButton("ContinueKingBtn", btnCol.transform, "以 國 王 角 色 遊 玩", 340f, 60f,
+                        KingBtnNormal, KingBtnHover, GoldTitle, OnContinueGameClicked);
+                }
+                else
+                {
+                    CreateButton("ContinueGameBtn", btnCol.transform, "繼 續 遊 戲", 340f, 60f,
+                        GoldBtnNormal, GoldBtnHover, GoldBtnText, OnContinueGameClicked);
+                }
+            }
 
-            CreateButton("QuitGameBtn", btnCol.transform, "結 束 遊 戲", 320f, 54f,
+            CreateButton("NewGameBtn", btnCol.transform, "新 遊 戲", 340f, 56f,
+                GameProgressState.HasSavedProgress ? NewGameBtnNormal : GoldBtnNormal,
+                GameProgressState.HasSavedProgress ? NewGameBtnHover : GoldBtnHover,
+                GameProgressState.HasSavedProgress ? Color.white : GoldBtnText,
+                OnNewGameClicked);
+
+            CreateButton("QuitGameBtn", btnCol.transform, "結 束 遊 戲", 340f, 52f,
                 QuitBtnNormal, QuitBtnHover, Color.white, OnQuitGameClicked);
 
             // Blackout overlay for smooth scene transition

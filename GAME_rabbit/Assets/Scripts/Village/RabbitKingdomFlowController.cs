@@ -33,7 +33,7 @@ namespace MiniProject.Village
             PlayerController pc = FindAnyObjectByType<PlayerController>();
             if (pc != null)
             {
-                Transform targetSpawn = isBeforeLevel2 ? centralIslandSpawnAnchor : smallIslandSpawnAnchor;
+                Transform targetSpawn = smallIslandSpawnAnchor != null ? smallIslandSpawnAnchor : centralIslandSpawnAnchor;
                 if (targetSpawn != null)
                 {
                     pc.Teleport(targetSpawn.position, targetSpawn.rotation);
@@ -55,7 +55,7 @@ namespace MiniProject.Village
             }
 
             Debug.Log(isBeforeLevel2
-                ? "[RabbitKingdomFlowController] Level 2 前進度：主角出生於中央島，中央傳送門通往 Level 2-1 (SampleScene)。"
+                ? "[RabbitKingdomFlowController] Level 2 前進度：主角出生於東南小島（家裡），中央傳送門通往 Level 2-1 (SampleScene)。"
                 : "[RabbitKingdomFlowController] Level 1 前進度：主角出生於東南小島，需開船前往中央島使用傳送門進入 Level 1 (Level1_Main)。");
         }
     }

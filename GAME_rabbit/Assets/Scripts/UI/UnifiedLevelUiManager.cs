@@ -196,7 +196,12 @@ namespace MiniProject.UI
                     hudRoot.SetActive(shouldShowHud);
             }
 
-            bool cutsceneBlocking = OpeningCutsceneTour.IsCutscenePlaying || OpeningCutsceneTour.LastSkipFrame == Time.frameCount;
+            bool cutsceneBlocking = OpeningCutsceneTour.IsCutscenePlaying
+                || OpeningCutsceneTour.LastSkipFrame == Time.frameCount
+                || MiniProject.Cutscene.AltarSanctuaryIntroCutscene.IsPlaying
+                || MiniProject.Cutscene.AltarSanctuaryIntroCutscene.LastSkipFrame == Time.frameCount
+                || ArmillarySphereController.IsCutscenePlaying
+                || ArmillarySphereController.LastSkipFrame == Time.frameCount;
             if (!isDead && !externalModalOpen && !cutsceneBlocking && WasEscapePressed())
             {
                 if (controlsPanel != null && controlsPanel.activeSelf)
@@ -343,14 +348,13 @@ namespace MiniProject.UI
         {
             Time.timeScale = 1f;
             IsOverlayOpen = false;
-            SceneManager.LoadScene("SampleScene");
+            SceneManager.LoadScene("TitleScene");
         }
 
         private void QuitGame()
         {
             Time.timeScale = 1f;
             IsOverlayOpen = false;
-            GameProgressState.ResetAllProgress();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

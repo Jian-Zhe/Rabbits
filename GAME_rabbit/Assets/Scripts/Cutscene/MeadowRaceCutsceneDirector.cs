@@ -96,6 +96,16 @@ namespace MiniProject.Cutscene
 
         private void Update()
         {
+            if (CheckEscapePressed())
+            {
+                elapsed = elapsed < 24.2f ? 24.2f : TotalDuration;
+                UpdateRacers(elapsed);
+                UpdateHero(elapsed);
+                UpdateCamera(elapsed);
+                UpdateOverlayUI(elapsed);
+                return;
+            }
+
             if (CheckReplayPressed())
             {
                 ResetTimeline();
@@ -517,6 +527,15 @@ namespace MiniProject.Cutscene
             return Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame;
 #else
             return Input.GetKeyDown(KeyCode.R);
+#endif
+        }
+
+        private static bool CheckEscapePressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(KeyCode.Escape);
 #endif
         }
 

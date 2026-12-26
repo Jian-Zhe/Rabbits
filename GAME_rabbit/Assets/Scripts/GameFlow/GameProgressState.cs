@@ -29,13 +29,17 @@ namespace MiniProject.GameFlow
 
         public static AltarVisitStage NextAltarVisitStage { get; set; } = AltarVisitStage.Act1_TailOnly;
         public static bool HasExplicitAltarVisitStage { get; set; } = false;
+        public static bool PendingOpeningFamilyDialogue { get; set; } = false;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetTransientStatics()
         {
-            ResetAllProgress();
             HasExplicitAltarVisitStage = false;
+            PendingOpeningFamilyDialogue = false;
         }
+
+        public static bool HasSavedProgress =>
+            TailSetToShort || Level2Cleared || KingModeUnlocked || KingRingInserted;
 
         public static bool TailSetToShort
         {
@@ -109,14 +113,13 @@ namespace MiniProject.GameFlow
             set
             {
                 PlayerPrefs.SetInt(PrefKeyKingRingInserted, value ? 1 : 0);
-                PlayerPrefs.SetInt(PrefKeyKingModeUnlocked, value ? 1 : 0);
                 PlayerPrefs.Save();
             }
         }
 
         public static bool KingModeUnlocked
         {
-            get => PlayerPrefs.GetInt(PrefKeyKingModeUnlocked, 0) == 1 || KingRingInserted;
+            get => PlayerPrefs.GetInt(PrefKeyKingModeUnlocked, 0) == 1;
             set
             {
                 PlayerPrefs.SetInt(PrefKeyKingModeUnlocked, value ? 1 : 0);
@@ -136,6 +139,7 @@ namespace MiniProject.GameFlow
             PlayerPrefs.DeleteKey(PrefKeyBgmVolume01);
             PlayerPrefs.Save();
             NextAltarVisitStage = AltarVisitStage.Act1_TailOnly;
+            PendingOpeningFamilyDialogue = false;
         }
     }
 }

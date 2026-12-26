@@ -45,11 +45,8 @@ namespace MiniProject.Player
             if (s_liveOverrideTailLength01.HasValue)
                 return s_liveOverrideTailLength01.Value;
 
-            // In Rabbit Kingdom, all rabbits remain long-tailed until Level 2 is cleared!
-            if (SceneManager.GetActiveScene().name == "RabbitKingdom_Night" && !GameProgressState.Level2Cleared)
-                return 1.0f;
-
-            return GameProgressState.TailLength01;
+            // Protagonist stays Long-Tailed throughout Act 1 & Act 2; only Act 3 King Mode uses Short Tail.
+            return GameProgressState.KingModeUnlocked ? 0.0f : 1.0f;
         }
 
         private void Awake()

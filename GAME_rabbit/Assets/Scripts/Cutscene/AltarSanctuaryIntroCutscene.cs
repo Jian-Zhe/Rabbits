@@ -20,6 +20,7 @@ namespace MiniProject.Cutscene
     public class AltarSanctuaryIntroCutscene : MonoBehaviour
     {
         public static bool IsPlaying { get; private set; }
+        public static int LastSkipFrame { get; private set; } = -1;
 
         [Header("Trigger Condition")]
         [SerializeField] private bool playOnlyInAct1 = false;
@@ -59,6 +60,7 @@ namespace MiniProject.Cutscene
         private static void ResetStatics()
         {
             IsPlaying = false;
+            LastSkipFrame = -1;
         }
 
         private void Awake()
@@ -436,12 +438,20 @@ namespace MiniProject.Cutscene
 
         private bool CheckSkip()
         {
-            if (!allowSkipWithSpace) return false;
+            bool pressed = false;
 #if ENABLE_INPUT_SYSTEM
-            return Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.escapeKey.wasPressedThisFrame) pressed = true;
+                else if (allowSkipWithSpace && Keyboard.current.spaceKey.wasPressedThisFrame) pressed = true;
+            }
 #else
-            return Input.GetKeyDown(KeyCode.Space);
+            if (Input.GetKeyDown(KeyCode.Escape)) pressed = true;
+            else if (allowSkipWithSpace && Input.GetKeyDown(KeyCode.Space)) pressed = true;
 #endif
+            if (pressed)
+                LastSkipFrame = Time.frameCount;
+            return pressed;
         }
 
         private static float Smooth01(float t)

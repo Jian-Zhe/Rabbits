@@ -23,7 +23,7 @@ namespace MiniProject.UI
     /// </summary>
     public class GameMinimapController : MonoBehaviour
     {
-        private enum MarkerKind { Portal, Boss, Npc, Hint, Carrot, Boat }
+        private enum MarkerKind { Portal, Boss, Npc, OldKing, Hint, Carrot, Boat }
 
         private struct TrackedMarker
         {
@@ -426,7 +426,15 @@ namespace MiniProject.UI
             foreach (var npc in FindObjectsByType<VillageRabbitNpc>(FindObjectsInactive.Exclude))
             {
                 if (npc != null && npc.gameObject.activeInHierarchy && seen.Add(npc.transform))
-                    desired.Add((npc.transform, MarkerKind.Npc));
+                {
+                    MarkerKind kind = npc.name.Contains("OldKing") ? MarkerKind.OldKing : MarkerKind.Npc;
+                    desired.Add((npc.transform, kind));
+                }
+            }
+            GameObject oldKingFallback = GameObject.Find("NPC_OldKing_Rabbit");
+            if (oldKingFallback != null && oldKingFallback.activeInHierarchy && seen.Add(oldKingFallback.transform))
+            {
+                desired.Add((oldKingFallback.transform, MarkerKind.OldKing));
             }
             foreach (var boat in FindObjectsByType<VillageBoatController>(FindObjectsInactive.Exclude))
             {
@@ -515,6 +523,13 @@ namespace MiniProject.UI
                     img.color = new Color(0.55f, 0.96f, 0.80f, 0.96f); // 清爽海藍綠：可操控小船
                     rt.sizeDelta = new Vector2(14f, 14f);
                 }
+                else if (item.k == MarkerKind.OldKing)
+                {
+                    img.sprite = circleSprite;
+                    img.color = new Color(1.0f, 0.20f, 0.20f, 1.0f); // 鮮明紅點：老國王目標位置
+                    rt.sizeDelta = new Vector2(16f, 16f);
+                    blip.transform.SetAsLastSibling();
+                }
                 else
                 {
                     img.sprite = circleSprite;
@@ -577,6 +592,11 @@ namespace MiniProject.UI
                 if (dist > MapInnerRadius - 6f)
                 {
                     mapPos = mapPos.normalized * (MapInnerRadius - 6f);
+                }
+                if (m.kind == MarkerKind.OldKing)
+                {
+                    float pulse = 1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.16f;
+                    m.uiRect.localScale = Vector3.one * pulse;
                 }
                 m.uiRect.anchoredPosition = mapPos;
             }
