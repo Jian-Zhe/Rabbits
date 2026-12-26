@@ -348,6 +348,7 @@ namespace MiniProject.UI
         {
             Time.timeScale = 1f;
             IsOverlayOpen = false;
+            GameProgressState.RecordCurrentPlayableScene(SceneManager.GetActiveScene().name);
             SceneManager.LoadScene("TitleScene");
         }
 

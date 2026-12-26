@@ -29,6 +29,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Ending_OldKing_Cutscene.unity
     guid: b6c9308792314f34db374b67f4f0fbdd
+  - enabled: 1
+    path: Assets/Scenes/Ending_KingSpeech_Cutscene.unity
+    guid: 4457bfdf9e536804b8dbe1e92fcb5040
+  - enabled: 1
+    path: Assets/Scenes/Ending_MeadowRace_Cutscene.unity
+    guid: e2f83602a38e4c249a398f5229099d3c
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -83,6 +83,7 @@ namespace MiniProject.GameFlow
 
         // 跨場景狀態旗標
         private static bool s_skipMenuOnNextLoad = false;
+        private static bool s_skipIntroOnNextLoad = false;
         private static bool s_transitioningFromLevel1 = false;
         private static GameSaveData s_pendingLoadData = null;
 
@@ -172,6 +173,7 @@ namespace MiniProject.GameFlow
         private static void ResetStaticFlags()
         {
             s_skipMenuOnNextLoad = false;
+            s_skipIntroOnNextLoad = false;
             s_transitioningFromLevel1 = false;
             s_pendingLoadData = null;
         }
@@ -183,6 +185,12 @@ namespace MiniProject.GameFlow
         public static void SkipMainMenuOnNextSceneLoad()
         {
             s_skipMenuOnNextLoad = true;
+        }
+
+        public static void ResumeGameplayDirectlyOnNextSceneLoad()
+        {
+            s_skipMenuOnNextLoad = true;
+            s_skipIntroOnNextLoad = true;
         }
 
         private void Awake()
@@ -223,7 +231,9 @@ namespace MiniProject.GameFlow
             else if (s_skipMenuOnNextLoad)
             {
                 s_skipMenuOnNextLoad = false;
-                BeginNewGameFlow(showAct2IntroBeforeLevel1);
+                bool playIntro = showAct2IntroBeforeLevel1 && !s_skipIntroOnNextLoad;
+                s_skipIntroOnNextLoad = false;
+                BeginNewGameFlow(playIntro);
             }
             else
             {
@@ -846,7 +856,9 @@ namespace MiniProject.GameFlow
         {
             CleanupBeforeSceneReload();
             s_skipMenuOnNextLoad = false;
+            s_skipIntroOnNextLoad = false;
             s_transitioningFromLevel1 = false;
+            GameProgressState.RecordCurrentPlayableScene(SceneManager.GetActiveScene().name);
             SceneManager.LoadScene("TitleScene");
         }
 

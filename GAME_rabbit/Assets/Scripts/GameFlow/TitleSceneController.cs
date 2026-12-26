@@ -21,7 +21,7 @@ namespace MiniProject.GameFlow
         [SerializeField] private Texture2D backgroundTexture;
         [SerializeField] private string gameTitle = "How the Rabbit Lost Its Long Tail";
         [SerializeField] private string startSceneName = "RabbitKingdom_Night";
-        [SerializeField] private string kingModeSceneName = "RabbitKingdom_Night";
+        [SerializeField] private string kingModeSceneName = "Ending_KingSpeech_Cutscene";
 
         [Header("Fade-In Timing")]
         [SerializeField] private float delayBeforeFadeIn = 1.4f;
@@ -105,8 +105,28 @@ namespace MiniProject.GameFlow
             if (isTransitioning) return;
             if (GameProgressState.KingModeUnlocked)
             {
+                GameProgressState.ClearLastPlayedScene();
                 GameProgressState.PendingOpeningFamilyDialogue = false;
                 StartCoroutine(TransitionToSceneRoutine(string.IsNullOrEmpty(kingModeSceneName) ? "RabbitKingdom_Night" : kingModeSceneName));
+            }
+            else if (!string.IsNullOrEmpty(GameProgressState.LastPlayedScene))
+            {
+                string resumeScene = GameProgressState.LastPlayedScene;
+                AltarVisitStage savedStage = GameProgressState.LastAltarVisitStage;
+                GameProgressState.ClearLastPlayedScene();
+                GameProgressState.PendingOpeningFamilyDialogue = false;
+
+                if (resumeScene == "SampleScene")
+                {
+                    GameFlowManager.ResumeGameplayDirectlyOnNextSceneLoad();
+                }
+                else if (resumeScene == "AltarSanctuary")
+                {
+                    GameProgressState.NextAltarVisitStage = savedStage;
+                    GameProgressState.HasExplicitAltarVisitStage = true;
+                }
+
+                StartCoroutine(TransitionToSceneRoutine(resumeScene));
             }
             else if (GameProgressState.Level2Cleared)
             {

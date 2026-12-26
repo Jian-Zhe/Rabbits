@@ -26,6 +26,8 @@ namespace MiniProject.GameFlow
         private const string PrefKeySkyBrightness01   = "Rabbits_World_SkyBrightness01";
         private const string PrefKeyDecorLevel01      = "Rabbits_World_DecorLevel01";
         private const string PrefKeyBgmVolume01       = "Rabbits_World_BgmVolume01";
+        private const string PrefKeyLastPlayedScene   = "Rabbits_Progress_LastPlayedScene";
+        private const string PrefKeyLastAltarStage    = "Rabbits_Progress_LastAltarStage";
 
         public static AltarVisitStage NextAltarVisitStage { get; set; } = AltarVisitStage.Act1_TailOnly;
         public static bool HasExplicitAltarVisitStage { get; set; } = false;
@@ -39,7 +41,55 @@ namespace MiniProject.GameFlow
         }
 
         public static bool HasSavedProgress =>
-            TailSetToShort || Level2Cleared || KingModeUnlocked || KingRingInserted;
+            !string.IsNullOrEmpty(LastPlayedScene) || TailSetToShort || Level2Cleared || KingModeUnlocked || KingRingInserted;
+
+        public static string LastPlayedScene
+        {
+            get => PlayerPrefs.GetString(PrefKeyLastPlayedScene, string.Empty);
+            set
+            {
+                PlayerPrefs.SetString(PrefKeyLastPlayedScene, value ?? string.Empty);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static AltarVisitStage LastAltarVisitStage
+        {
+            get => (AltarVisitStage)PlayerPrefs.GetInt(PrefKeyLastAltarStage, (int)AltarVisitStage.Act1_TailOnly);
+            set
+            {
+                PlayerPrefs.SetInt(PrefKeyLastAltarStage, (int)value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static void RecordCurrentPlayableScene(string sceneName)
+        {
+            if (sceneName != "RabbitKingdom_Night" &&
+                sceneName != "Level1_Main" &&
+                sceneName != "BossArena" &&
+                sceneName != "AltarSanctuary" &&
+                sceneName != "SampleScene" &&
+                sceneName != "InfiniteStairsScene")
+                return;
+
+            PlayerPrefs.SetString(PrefKeyLastPlayedScene, sceneName);
+            if (sceneName == "AltarSanctuary")
+            {
+                AltarVisitStage stage = HasExplicitAltarVisitStage
+                    ? NextAltarVisitStage
+                    : (Level2Cleared ? AltarVisitStage.Act2_WorldRules : AltarVisitStage.Act1_TailOnly);
+                PlayerPrefs.SetInt(PrefKeyLastAltarStage, (int)stage);
+            }
+            PlayerPrefs.Save();
+        }
+
+        public static void ClearLastPlayedScene()
+        {
+            PlayerPrefs.DeleteKey(PrefKeyLastPlayedScene);
+            PlayerPrefs.DeleteKey(PrefKeyLastAltarStage);
+            PlayerPrefs.Save();
+        }
 
         public static bool TailSetToShort
         {
@@ -137,6 +187,8 @@ namespace MiniProject.GameFlow
             PlayerPrefs.DeleteKey(PrefKeySkyBrightness01);
             PlayerPrefs.DeleteKey(PrefKeyDecorLevel01);
             PlayerPrefs.DeleteKey(PrefKeyBgmVolume01);
+            PlayerPrefs.DeleteKey(PrefKeyLastPlayedScene);
+            PlayerPrefs.DeleteKey(PrefKeyLastAltarStage);
             PlayerPrefs.Save();
             NextAltarVisitStage = AltarVisitStage.Act1_TailOnly;
             PendingOpeningFamilyDialogue = false;

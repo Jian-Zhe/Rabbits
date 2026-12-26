@@ -218,6 +218,8 @@ namespace MiniProject.Altar
             {
                 isAct1FromLevel1 = !GameProgressState.Level2Cleared;
             }
+            GameProgressState.NextAltarVisitStage = isAct1FromLevel1 ? AltarVisitStage.Act1_TailOnly : AltarVisitStage.Act2_WorldRules;
+            GameProgressState.HasExplicitAltarVisitStage = true;
 
             // Entering from Level 1 NEVER spawns the dropped King Ring and does not allow inserting/extracting it.
             // In Act 2, start fresh each visit with the loose King Ring ready to pick up and insert.
