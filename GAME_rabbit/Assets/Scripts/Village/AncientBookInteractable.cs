@@ -100,7 +100,10 @@ namespace MiniProject.Village
             Instance = null;
             IsBookOpen = false;
             IsBookFocused = false;
+            IsFKeyClaimedByPedestal = false;
         }
+
+        public static bool IsFKeyClaimedByPedestal { get; private set; }
 
         public static void ForceActivatePortalForGodKey()
         {
@@ -147,6 +150,7 @@ namespace MiniProject.Village
             if (Instance == this) Instance = null;
             IsBookOpen = false;
             IsBookFocused = false;
+            IsFKeyClaimedByPedestal = false;
             if (bookCanvas != null) Destroy(bookCanvas.gameObject);
             for (int i = 0; i < rimMats.Count; i++)
             {
@@ -203,6 +207,7 @@ namespace MiniProject.Village
             if (IsBookOpen)
             {
                 IsBookFocused = false;
+                IsFKeyClaimedByPedestal = false;
                 UpdateRimGlow(0f);
                 if (Time.unscaledTime >= openCooldownUntil)
                 {
@@ -223,10 +228,13 @@ namespace MiniProject.Village
             if (blocked)
             {
                 IsBookFocused = false;
+                IsFKeyClaimedByPedestal = false;
                 SetPrompt(false, "");
                 UpdateRimGlow(bookState == BookState.PlacedOnPedestal ? 0.45f : 0f);
                 return;
             }
+
+            IsFKeyClaimedByPedestal = false;
 
             if (bookState == BookState.OnGround)
             {
@@ -268,6 +276,7 @@ namespace MiniProject.Village
                 bool lookingAtPedestal = pedestalTransform != null &&
                     CheckTargetGaze(pedestalTransform.position + Vector3.up * 0.65f, pedestalInteractRange);
                 IsBookFocused = lookingAtPedestal;
+                IsFKeyClaimedByPedestal = lookingAtPedestal;
                 SetPrompt(lookingAtPedestal, "[E] 查看祭壇   [F] 放上古籍");
 
                 if (lookingAtPedestal && Time.unscaledTime >= openCooldownUntil)
@@ -514,7 +523,7 @@ namespace MiniProject.Village
         {
             if (IsBookOpen) return;
             StoryContentData.Reload();
-            pages = StoryContentData.AncientBookPages;
+            pages = StoryContentData.GetAncientBookPages(includeLevel2Extra: GameProgressState.TailSetToShort);
             if (pages == null || pages.Length == 0) return;
             OpenModalWithCurrentPages();
         }

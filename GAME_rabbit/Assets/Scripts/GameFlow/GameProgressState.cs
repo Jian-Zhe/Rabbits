@@ -177,6 +177,20 @@ namespace MiniProject.GameFlow
             }
         }
 
+        /// <summary>
+        /// Resets all Armillary Sphere world parameter rings (tail length back to Long Tail 1.0,
+        /// sky brightness, decorations, BGM volume) while preserving chapter progression flags
+        /// such as TailSetToShort / Level2Cleared / KingModeUnlocked.
+        /// </summary>
+        public static void ResetArmillaryWorldParameters()
+        {
+            PlayerPrefs.SetFloat(PrefKeyTailLength01, 1.0f);
+            PlayerPrefs.SetFloat(PrefKeySkyBrightness01, 0.22f);
+            PlayerPrefs.SetFloat(PrefKeyDecorLevel01, 0.35f);
+            PlayerPrefs.SetFloat(PrefKeyBgmVolume01, 0.65f);
+            PlayerPrefs.Save();
+        }
+
         public static void ResetAllProgress()
         {
             PlayerPrefs.DeleteKey(PrefKeyTailSetToShort);

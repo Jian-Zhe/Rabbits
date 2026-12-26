@@ -154,7 +154,9 @@ namespace MiniProject.GameFlow
             pendingAction = PendingPostLoadAction.None;
             GameProgressState.TailSetToShort = true;
             GameProgressState.Level2Cleared = false;
+            GameProgressState.ResetArmillaryWorldParameters();
             GameProgressState.PendingOpeningFamilyDialogue = true;
+            RabbitKingdomFlowController.RequestFadeInFromBlack();
             ShowToast("[GodKey 4] 第二輪開頭：兔子王國小島（與三位家人對話）");
             SceneManager.LoadScene("RabbitKingdom_Night");
         }

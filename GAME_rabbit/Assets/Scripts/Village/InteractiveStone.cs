@@ -16,10 +16,18 @@ namespace MiniProject.Village
         public static readonly List<InteractiveStone> AllStones = new List<InteractiveStone>();
 
         [Header("Stone Physics")]
-        [SerializeField] private float stoneMass = 0.8f;
-        [SerializeField] private float waterDrag = 4.5f;
-        [SerializeField] private float waterAngularDrag = 3.0f;
+        [SerializeField] private float stoneMass = 6.0f;
+        [SerializeField] private float airDrag = 0.08f;
+        [SerializeField] private float airAngularDrag = 0.45f;
+        [SerializeField] private float groundDrag = 2.4f;
+        [SerializeField] private float groundAngularDrag = 7.5f;
+        [SerializeField] private float waterDrag = 4.8f;
+        [SerializeField] private float waterAngularDrag = 4.2f;
         [SerializeField] private float minSplashSpeed = 0.25f;
+        [SerializeField] private bool startSettledKinematic = true;
+        [SerializeField] private float settleLinearThreshold = 0.18f;
+        [SerializeField] private float settleAngularThreshold = 0.45f;
+        [SerializeField] private float settleHoldSeconds = 0.55f;
 
         [Header("Hover Highlight")]
         [SerializeField] private Color highlightGlowColor = new Color(1.0f, 0.90f, 0.45f, 1f);
@@ -40,8 +48,10 @@ namespace MiniProject.Village
         private Vector3 prevPhysicsPos;
         private bool hasPrevPhysicsPos;
 
-        private float baseDrag;
-        private float baseAngularDrag;
+        private float lastGroundContactTime = -10f;
+        private float lowSpeedSettleTimer = 0f;
+
+        private static PhysicsMaterial s_heavyStonePhysMat;
 
         private readonly List<Material> rimHighlightMats = new List<Material>();
         private float highlightAmount;
@@ -56,6 +66,7 @@ namespace MiniProject.Village
         private static void ResetStatics()
         {
             AllStones.Clear();
+            s_heavyStonePhysMat = null;
         }
 
         private void OnEnable()
@@ -71,17 +82,56 @@ namespace MiniProject.Village
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
-            rb.mass = stoneMass;
+            rb.mass = Mathf.Max(stoneMass, 1.0f);
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
-            baseDrag = rb.linearDamping;
-            baseAngularDrag = rb.angularDamping;
+            rb.linearDamping = groundDrag;
+            rb.angularDamping = groundAngularDrag;
+            rb.sleepThreshold = 0.08f;
 
             allColliders = GetComponentsInChildren<Collider>(true);
+            ApplyHeavyStonePhysicsMaterial();
+
             initialSpawnPos = transform.position;
             initialSpawnRot = transform.rotation;
 
+            if (startSettledKinematic)
+            {
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
+                rb.isKinematic = true;
+            }
+            else
+            {
+                rb.Sleep();
+            }
+
             AttachHighlightRimShells();
+        }
+
+        private void ApplyHeavyStonePhysicsMaterial()
+        {
+            if (s_heavyStonePhysMat == null)
+            {
+                s_heavyStonePhysMat = new PhysicsMaterial("HeavyStone_PhysMat")
+                {
+                    dynamicFriction = 0.95f,
+                    staticFriction = 1.0f,
+                    bounciness = 0.04f,
+                    frictionCombine = PhysicsMaterialCombine.Maximum,
+                    bounceCombine = PhysicsMaterialCombine.Minimum
+                };
+            }
+
+            if (allColliders == null) return;
+            for (int i = 0; i < allColliders.Length; i++)
+            {
+                if (allColliders[i] != null)
+                    allColliders[i].sharedMaterial = s_heavyStonePhysMat;
+            }
         }
 
         private void OnDestroy()
@@ -114,8 +164,9 @@ namespace MiniProject.Village
                 rb.angularVelocity = Vector3.zero;
             }
             rb.isKinematic = true;
-            rb.linearDamping = baseDrag;
-            rb.angularDamping = baseAngularDrag;
+            rb.linearDamping = airDrag;
+            rb.angularDamping = airAngularDrag;
+            lowSpeedSettleTimer = 0f;
             SetCollidersEnabled(false);
 
             if (pickupSfxClip != null)
@@ -136,10 +187,13 @@ namespace MiniProject.Village
 
             SetCollidersEnabled(true);
             rb.isKinematic = false;
-            rb.linearDamping = baseDrag;
-            rb.angularDamping = baseAngularDrag;
-            rb.linearVelocity = Vector3.down * 0.35f;
+            rb.mass = Mathf.Max(stoneMass, 1.0f);
+            rb.linearDamping = groundDrag;
+            rb.angularDamping = groundAngularDrag;
+            rb.linearVelocity = Vector3.down * 0.25f;
             rb.angularVelocity = Vector3.zero;
+            lowSpeedSettleTimer = 0f;
+            lastGroundContactTime = -10f;
             rb.WakeUp();
 
             CheckInitialWaterFlag();
@@ -161,10 +215,13 @@ namespace MiniProject.Village
 
             SetCollidersEnabled(true);
             rb.isKinematic = false;
-            rb.linearDamping = baseDrag;
-            rb.angularDamping = baseAngularDrag;
+            rb.mass = Mathf.Max(stoneMass, 1.0f);
+            rb.linearDamping = airDrag;
+            rb.angularDamping = airAngularDrag;
             rb.linearVelocity = launchVelocity;
             rb.angularVelocity = angularSpin;
+            lowSpeedSettleTimer = 0f;
+            lastGroundContactTime = -10f;
             rb.WakeUp();
 
             wasAboveWater = true;
@@ -222,6 +279,17 @@ namespace MiniProject.Village
             }
         }
 
+        private void OnCollisionStay(Collision collision)
+        {
+            if (isHeld || rb == null || rb.isKinematic) return;
+            lastGroundContactTime = Time.time;
+            if (!isInWater)
+            {
+                rb.linearDamping = groundDrag;
+                rb.angularDamping = groundAngularDrag;
+            }
+        }
+
         private void FixedUpdate()
         {
             if (isHeld || rb == null || rb.isKinematic) return;
@@ -238,12 +306,46 @@ namespace MiniProject.Village
             {
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = startSettledKinematic;
                 transform.position = initialSpawnPos;
                 transform.rotation = initialSpawnRot;
                 prevPhysicsPos = initialSpawnPos;
                 isInWater = false;
                 wasAboveWater = true;
+                lowSpeedSettleTimer = 0f;
                 return;
+            }
+
+            // Settle heavy stone firmly once it stops rolling on land (prevents SphereCollider micro-creep on slopes)
+            bool touchingGround = (Time.time - lastGroundContactTime) <= 0.14f;
+            if (touchingGround && !isInWater)
+            {
+                rb.linearDamping = groundDrag;
+                rb.angularDamping = groundAngularDrag;
+                if (rb.linearVelocity.magnitude < settleLinearThreshold &&
+                    rb.angularVelocity.magnitude < settleAngularThreshold)
+                {
+                    lowSpeedSettleTimer += Time.fixedDeltaTime;
+                    if (lowSpeedSettleTimer >= settleHoldSeconds)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                        rb.isKinematic = true;
+                        lowSpeedSettleTimer = 0f;
+                        prevPhysicsPos = currPos;
+                        return;
+                    }
+                }
+                else
+                {
+                    lowSpeedSettleTimer = 0f;
+                }
+            }
+            else if (!isInWater)
+            {
+                rb.linearDamping = airDrag;
+                rb.angularDamping = airAngularDrag;
+                lowSpeedSettleTimer = 0f;
             }
 
             var water = RabbitKingdomWaterSurface.Instance;
@@ -293,8 +395,8 @@ namespace MiniProject.Village
                     if (isInWater)
                     {
                         isInWater = false;
-                        rb.linearDamping = baseDrag;
-                        rb.angularDamping = baseAngularDrag;
+                        rb.linearDamping = touchingGround ? groundDrag : airDrag;
+                        rb.angularDamping = touchingGround ? groundAngularDrag : airAngularDrag;
                     }
                 }
             }

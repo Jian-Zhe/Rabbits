@@ -76,6 +76,31 @@ namespace MiniProject.Portals
             OnLoopClosed?.Invoke();
         }
 
+        /// <summary>
+        /// 繞行無限階梯後在前方再次看見自己放下的紅蘿蔔時，播放靈感音樂漸進轉換與金色星芒粒子。
+        /// </summary>
+        public void PlayRevisitInspirationEffects(List<Vector3> sparkleWorldPositions)
+        {
+            PlayLoopClosedAudioAndParticles(sparkleWorldPositions);
+        }
+
+        /// <summary>
+        /// 不再要求紅蘿蔔圍成一圈：看見前方再次出現的紅蘿蔔並短暫停頓顯示自言自語後，直接揭露老國王對話並解鎖中央空洞。
+        /// </summary>
+        public void TriggerTruthFromRevisitedCarrot(List<GameObject> highlightedCarrots)
+        {
+            if (hasCompletedGaze) return;
+
+            isLoopClosed = true;
+            glowProgress = 1f;
+            activeCarrotLoopObjects.Clear();
+            if (highlightedCarrots != null)
+                activeCarrotLoopObjects.AddRange(highlightedCarrots);
+
+            OnLoopClosed?.Invoke();
+            CompleteFootprintGaze();
+        }
+
         [Header("2. 足跡生成與保留長度")]
         [Tooltip("相鄰兩步足跡之間的步距（公尺）")]
         [SerializeField] private float stepDistance = 0.52f;

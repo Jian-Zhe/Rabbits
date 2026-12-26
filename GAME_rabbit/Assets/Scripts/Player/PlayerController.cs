@@ -256,7 +256,7 @@ namespace MiniProject.Player
                 inputDir = new Vector2(x, y);
 
                 isSprinting = kb.leftShiftKey.isPressed;
-                jumpPressed = kb.spaceKey.wasPressedThisFrame;
+                jumpPressed = kb.fKey.wasPressedThisFrame;
             }
 #else
             float x = Input.GetAxisRaw("Horizontal");
@@ -264,8 +264,13 @@ namespace MiniProject.Player
             inputDir = new Vector2(x, y);
 
             isSprinting = Input.GetKey(KeyCode.LeftShift);
-            jumpPressed = Input.GetKeyDown(KeyCode.Space);
+            jumpPressed = Input.GetKeyDown(KeyCode.F);
 #endif
+
+            if (MiniProject.Village.AncientBookInteractable.IsFKeyClaimedByPedestal)
+            {
+                jumpPressed = false;
+            }
 
             if (inputDir.sqrMagnitude > 1f)
             {
