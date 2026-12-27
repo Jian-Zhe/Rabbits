@@ -14,7 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Level1_Main.unity
     guid: 9d52cfd7f307401b9983bfefab687b82
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/BossArena.unity
     guid: 9d514e66ac7925b4dbeaa8a57f427454
   - enabled: 1

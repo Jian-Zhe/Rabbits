@@ -37,6 +37,10 @@ namespace MiniProject.Cutscene
         [SerializeField] private bool showTheEndCard = true;
         [SerializeField] private string titleSceneName = "TitleScene";
 
+        [Header("Audio")]
+        [SerializeField] private AudioClip endingMusicClip;
+        [Range(0f, 1f)] [SerializeField] private float endingMusicVolume = 0.75f;
+
         private struct RacerTrack
         {
             public Transform transform;
@@ -73,6 +77,7 @@ namespace MiniProject.Cutscene
         private static readonly int MainTexShaderId = Shader.PropertyToID("_MainTex");
         private float elapsed;
         private bool returningToTitle;
+        private bool musicFadeOutStarted;
 
         // Hero trajectory: starts at z = -14.5, runs smoothly to z = 2.2 (2.78 m/s),
         // then decelerates cleanly to a FULL STOP at heroCollapsePos (z = 5.6) at t = 8.0s (ZERO sliding without animation!).
@@ -188,6 +193,7 @@ namespace MiniProject.Cutscene
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = false;
             ResetTimeline();
+            Act3EndingMusicPlayer.EnsurePlaying(endingMusicClip, endingMusicVolume, 0.8f, restartIfSameClip: false);
         }
 
         private void OnDestroy()
@@ -284,6 +290,12 @@ namespace MiniProject.Cutscene
             UpdateCamera(elapsed);
             UpdateOverlayUI(elapsed);
 
+            if (!musicFadeOutStarted && elapsed >= TotalDuration - 1.8f)
+            {
+                musicFadeOutStarted = true;
+                Act3EndingMusicPlayer.FadeOutAndStop(1.7f);
+            }
+
             if (elapsed >= TotalDuration)
             {
                 ReturnToTitleScene();
@@ -300,6 +312,7 @@ namespace MiniProject.Cutscene
         {
             elapsed = 0f;
             returningToTitle = false;
+            musicFadeOutStarted = false;
             heroWasAirborne = false;
             prevPantCycle = 0f;
             heroCurrentHeave = 0f;
@@ -1724,6 +1737,7 @@ namespace MiniProject.Cutscene
         {
             if (returningToTitle) return;
             returningToTitle = true;
+            Act3EndingMusicPlayer.StopImmediate();
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

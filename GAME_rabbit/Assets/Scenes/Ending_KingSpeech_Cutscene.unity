@@ -739822,6 +739822,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.Cutscene.KingSpeechCutsceneDirector
   mainCamera: {fileID: 1628476741}
   nextSceneName: Ending_MeadowRace_Cutscene
+  endingMusicClip: {fileID: 8300000, guid: bb3a26405a8f59f4c9be8cd7cceff3f1, type: 3}
+  endingMusicVolume: 0.75
   backstageCrown: {fileID: 1278807285}
   backstageHero: {fileID: 2111396348}
   backstageHeroExpr: {fileID: 2111396347}

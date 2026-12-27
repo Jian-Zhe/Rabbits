@@ -7510,6 +7510,8 @@ MonoBehaviour:
   heroShortTail: 1
   showTheEndCard: 1
   titleSceneName: TitleScene
+  endingMusicClip: {fileID: 8300000, guid: bb3a26405a8f59f4c9be8cd7cceff3f1, type: 3}
+  endingMusicVolume: 0.75
 --- !u!4 &794644769
 Transform:
   m_ObjectHideFlags: 0

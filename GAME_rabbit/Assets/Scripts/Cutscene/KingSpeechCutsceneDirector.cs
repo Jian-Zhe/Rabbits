@@ -25,6 +25,10 @@ namespace MiniProject.Cutscene
         [SerializeField] private Camera mainCamera;
         [SerializeField] private string nextSceneName = "Ending_MeadowRace_Cutscene";
 
+        [Header("Audio")]
+        [SerializeField] private AudioClip endingMusicClip;
+        [Range(0f, 1f)] [SerializeField] private float endingMusicVolume = 0.75f;
+
         [Header("Set A — Backstage Crown & Hero")]
         [SerializeField] private Transform backstageCrown;
         [SerializeField] private Transform backstageHero;
@@ -225,6 +229,7 @@ namespace MiniProject.Cutscene
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = false;
             ResetTimeline();
+            Act3EndingMusicPlayer.EnsurePlaying(endingMusicClip, endingMusicVolume, 1.0f, restartIfSameClip: false);
         }
 
         private void OnDestroy()
@@ -310,6 +315,7 @@ namespace MiniProject.Cutscene
             if (WasReplayPressed())
             {
                 ResetTimeline();
+                Act3EndingMusicPlayer.EnsurePlaying(endingMusicClip, endingMusicVolume, 0.4f, restartIfSameClip: true);
                 return;
             }
 
