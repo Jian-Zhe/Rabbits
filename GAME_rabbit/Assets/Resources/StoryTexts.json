@@ -225,6 +225,7 @@
     "emphasizeHeadline": false
   },
   "altarForgotShortTailPrompt": "「我是不是忘記什麼了？」",
+  "altarAct2WalkThroughConfirmPrompt": "「我真的要繼續往牆壁走嗎？」",
   "altarAct1EpilogueLines": [
     "你穿過石殿的拱門，柔和的微光在前方展開。\n方才在渾天儀前的修改，悄悄改寫了這個世界的規則。",
     "遠方隱約傳來兔子王國夜裡的低語——\n小島上生病的家人，是不是已經恢復健康了？",
@@ -234,7 +235,7 @@
   "altarAct2RingInsertedEpilogueLines": [
     "當你真正了解自己身處於一場遊戲之中，\n眼前看似封閉的高牆，再也無法困住你的腳步。",
     "儘管這個世界是虛擬的，\n你在旅程中體會到的喜悅與快樂，依然真實而深刻。",
-    "遺落的角色模組圓環歸位，將可以使用不同角色開啟探險。"
+    "遺落的角色圓環歸位，將可以使用不同角色開啟探險。"
   ],
   "altarAct2NoRingEpilogueLines": [
     "當你真正了解自己身處於一場遊戲之中，\n便不再被眼前所見的高牆與表象束縛。",

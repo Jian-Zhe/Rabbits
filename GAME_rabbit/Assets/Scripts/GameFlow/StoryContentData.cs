@@ -69,6 +69,7 @@ namespace MiniProject.GameFlow
 
         // 創世祭壇（渾天儀）提醒與走出拱門的三段結局獨白
         public string altarForgotShortTailPrompt;
+        public string altarAct2WalkThroughConfirmPrompt;
         public string[] altarAct1EpilogueLines;
         public string[] altarAct2RingInsertedEpilogueLines;
         public string[] altarAct2NoRingEpilogueLines;
@@ -291,6 +292,11 @@ namespace MiniProject.GameFlow
             !string.IsNullOrEmpty(Doc.altarForgotShortTailPrompt)
                 ? Doc.altarForgotShortTailPrompt
                 : "「我是不是忘記什麼了？」";
+
+        public static string AltarAct2WalkThroughConfirmPrompt =>
+            !string.IsNullOrEmpty(Doc.altarAct2WalkThroughConfirmPrompt)
+                ? Doc.altarAct2WalkThroughConfirmPrompt
+                : "「我真的要繼續往牆壁走嗎？」";
 
         public static string[] AltarAct1EpilogueLines =>
             (Doc.altarAct1EpilogueLines != null && Doc.altarAct1EpilogueLines.Length > 0)

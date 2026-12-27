@@ -94,4 +94,5 @@ MonoBehaviour:
   frustratedWeight: 0
   smileWeight: 0
   confusedWeight: 0
+  blendSmoothSpeed: 7.5
   textureSwitchThreshold: 35

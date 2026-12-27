@@ -40,7 +40,7 @@ namespace MiniProject.Village
 
         [Header("Interaction Range & Gaze")]
         [SerializeField] private float interactRange = 2.25f;
-        [SerializeField] private float pedestalInteractRange = 2.65f;
+        [SerializeField] private float pedestalInteractRange = 3.8f;
         [SerializeField] private float gazeCenterRadius = 0.15f;
 
         [Header("Pedestal & Portal Targets")]
@@ -239,8 +239,7 @@ namespace MiniProject.Village
             if (bookState == BookState.OnGround)
             {
                 bool focusedBook = CheckTargetGaze(transform.position + Vector3.up * 0.12f, interactRange);
-                bool lookingAtPedestal = !focusedBook && pedestalTransform != null &&
-                    CheckTargetGaze(pedestalTransform.position + Vector3.up * 0.65f, pedestalInteractRange);
+                bool lookingAtPedestal = !focusedBook && CheckPedestalGaze();
 
                 IsBookFocused = focusedBook || lookingAtPedestal;
                 UpdateRimGlow(focusedBook ? 1.35f : 0f);
@@ -273,8 +272,7 @@ namespace MiniProject.Village
             else if (bookState == BookState.Carried)
             {
                 UpdateRimGlow(0.35f);
-                bool lookingAtPedestal = pedestalTransform != null &&
-                    CheckTargetGaze(pedestalTransform.position + Vector3.up * 0.65f, pedestalInteractRange);
+                bool lookingAtPedestal = CheckPedestalGaze();
                 IsBookFocused = lookingAtPedestal;
                 IsFKeyClaimedByPedestal = lookingAtPedestal;
                 SetPrompt(lookingAtPedestal, "[E] 查看祭壇   [F] 放上古籍");
@@ -293,9 +291,10 @@ namespace MiniProject.Village
                     }
                 }
             }
-            else // PlacedOnPedestal (still readable if looked at closely)
+            else // PlacedOnPedestal (readable when looking anywhere at the book or pedestal!)
             {
-                bool focused = CheckTargetGaze(transform.position + Vector3.up * 0.08f, interactRange);
+                bool focused = CheckTargetGaze(transform.position + Vector3.up * 0.08f, Mathf.Max(interactRange, 3.2f))
+                            || CheckPedestalGaze();
                 IsBookFocused = focused;
                 UpdateRimGlow(focused ? 1.45f : 0.45f);
                 SetPrompt(focused, "[E]  翻閱");
@@ -307,6 +306,80 @@ namespace MiniProject.Village
                     OpenBook();
                 }
             }
+        }
+
+        private bool CheckPedestalGaze()
+        {
+            if (pedestalTransform == null || playerController == null || mainCam == null)
+                return false;
+
+            // Gather full world bounds covering the ENTIRE pedestal (base, body, rim, ornaments)
+            Bounds fullBounds = new Bounds(pedestalTransform.position + Vector3.up * 0.55f, new Vector3(1.2f, 1.3f, 1.2f));
+            bool hasBounds = false;
+
+            Renderer[] rends = pedestalTransform.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                if (rends[i] == null || !rends[i].enabled) continue;
+                if (!hasBounds) { fullBounds = rends[i].bounds; hasBounds = true; }
+                else fullBounds.Encapsulate(rends[i].bounds);
+            }
+            Collider[] cols = pedestalTransform.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < cols.Length; i++)
+            {
+                if (cols[i] == null || !cols[i].enabled) continue;
+                if (!hasBounds) { fullBounds = cols[i].bounds; hasBounds = true; }
+                else fullBounds.Encapsulate(cols[i].bounds);
+            }
+
+            float effectiveRange = Mathf.Max(pedestalInteractRange, 3.6f);
+            Vector3 playerPos = playerController.transform.position;
+            Vector3 closestEdge = fullBounds.ClosestPoint(playerPos);
+            Vector3 delta = closestEdge - playerPos;
+            if (Mathf.Abs(delta.y) > 3.0f) return false;
+            if (new Vector2(delta.x, delta.z).sqrMagnitude > effectiveRange * effectiveRange) return false;
+
+            Ray centerRay = mainCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            float camToPlayer = Vector3.Distance(mainCam.transform.position, playerPos);
+            float maxRayDist = effectiveRange + camToPlayer + 1.8f;
+
+            // 1. Direct physics ray hit on ANY collider belonging to the pedestal
+            RaycastHit[] hits = Physics.RaycastAll(centerRay, maxRayDist, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].collider != null && hits[i].collider.transform.IsChildOf(pedestalTransform))
+                    return true;
+            }
+
+            // 2. Sight ray intersects the pedestal's expanded full bounding box (works anywhere on base, sides, top, corners!)
+            Bounds hitBounds = fullBounds;
+            hitBounds.Expand(0.28f);
+            if (hitBounds.IntersectRay(centerRay, out float hitDist) && hitDist <= maxRayDist)
+                return true;
+
+            // 3. Generous multi-point screen proximity fallback across the pedestal's body
+            Vector3 c = fullBounds.center;
+            Vector3 e = fullBounds.extents;
+            Vector3[] samplePts =
+            {
+                c,
+                c + Vector3.up * (e.y * 0.85f),
+                c - Vector3.up * (e.y * 0.70f),
+                c + Vector3.right * (e.x * 0.85f),
+                c - Vector3.right * (e.x * 0.85f),
+                c + Vector3.forward * (e.z * 0.85f),
+                c - Vector3.forward * (e.z * 0.85f)
+            };
+            float generousViewportRadius = Mathf.Max(gazeCenterRadius * 1.45f, 0.20f);
+            for (int i = 0; i < samplePts.Length; i++)
+            {
+                Vector3 vp = mainCam.WorldToViewportPoint(samplePts[i]);
+                if (vp.z <= 0.1f) continue;
+                if (Vector2.Distance(new Vector2(vp.x, vp.y), new Vector2(0.5f, 0.5f)) <= generousViewportRadius)
+                    return true;
+            }
+
+            return false;
         }
 
         private bool CheckTargetGaze(Vector3 worldTarget, float maxRange)

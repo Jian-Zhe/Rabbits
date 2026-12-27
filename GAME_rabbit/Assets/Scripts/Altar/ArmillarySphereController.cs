@@ -154,9 +154,15 @@ namespace MiniProject.Altar
 
         private bool isAct1FromLevel1;
         private bool isAct1GateOpened;
+        private bool hasTouchedArmillarySphereInAct2;
+        private bool isAct2WalkThroughConfirmed;
         private bool isGateRevealCameraActive;
         private Camera gateRevealCam;
         private Vector3 gateSlabClosedPos;
+        private BoxCollider archwayIncompleteBackWallCollider;
+        private GameObject archwayRuntimeExtrasRoot;
+        private ParticleSystem archwayStarDustSecondary;
+        private Texture2D generatedStarParticleTex;
         private bool isLooseRingEligible;
         private bool isCarryingKingRing;
         private bool isKingRingInserted;
@@ -182,7 +188,10 @@ namespace MiniProject.Altar
         private GameObject reminderRoot;
         private Text reminderBodyText;
         private RectTransform reminderCardRT;
+        private GameObject reminderCancelBtnObj;
+        private Text reminderConfirmBtnLabel;
         private bool isReminderDialogueOpen = false;
+        private bool isReminderConfirmMode = false;
         private int reminderOpenedFrame = -1;
         private float archwayTriggerCooldownUntil = -10f;
         private RectTransform reticleRingRT;
@@ -360,6 +369,8 @@ namespace MiniProject.Altar
             if (endingCanvas != null) Destroy(endingCanvas.gameObject);
             if (entryFadeCanvas != null) Destroy(entryFadeCanvas.gameObject);
             if (reminderCanvas != null) Destroy(reminderCanvas.gameObject);
+            if (archwayRuntimeExtrasRoot != null) Destroy(archwayRuntimeExtrasRoot);
+            if (generatedStarParticleTex != null) Destroy(generatedStarParticleTex);
         }
 
         private AudioSource CreateSanctuaryBgmChannel()
@@ -768,6 +779,8 @@ namespace MiniProject.Altar
             }
 
             isAct1GateOpened = false;
+            hasTouchedArmillarySphereInAct2 = false;
+            isAct2WalkThroughConfirmed = false;
             if (archwayGateWallSlab != null)
             {
                 gateSlabClosedPos = archwayGateWallSlab.position;
@@ -800,7 +813,9 @@ namespace MiniProject.Altar
 
             if (archwayGateBlockerCollider != null)
             {
-                archwayGateBlockerCollider.enabled = isAct1FromLevel1;
+                // Act 1: starts blocked until gate ring opens it.
+                // Act 2: ALSO starts blocked like a normal solid wall until the player has touched the Armillary Sphere!
+                archwayGateBlockerCollider.enabled = true;
             }
 
             if (archwayVoidParticles != null)
@@ -826,6 +841,9 @@ namespace MiniProject.Altar
             }
 
             EnsureArchwayExitTrigger();
+            EnsureArchwayProtectiveWalls();
+            EnsureArchwayStarryVoidVisuals();
+            UpdateArchwayIncompleteBlocker();
         }
 
         private void EnsureArchwayExitTrigger()
@@ -842,6 +860,295 @@ namespace MiniProject.Altar
                 bc.size = new Vector3(2.40f, 3.70f, 1.80f);
                 archwayExitTrigger = trigObj.AddComponent<ArchwayExitTrigger>();
             }
+        }
+
+        private void EnsureArchwayRuntimeRoot()
+        {
+            if (archwayRuntimeExtrasRoot == null)
+            {
+                archwayRuntimeExtrasRoot = new GameObject("Archway_Runtime_ProtectionAndStarVoid");
+            }
+        }
+
+        private void EnsureArchwayProtectiveWalls()
+        {
+            EnsureArchwayRuntimeRoot();
+
+            // Transparent back blocker right behind Archway_Exit_Trigger (active ONLY when Act 1 tail is not yet shortened!)
+            if (archwayIncompleteBackWallCollider == null)
+            {
+                GameObject backWall = new GameObject("Archway_Incomplete_TransparentWall");
+                backWall.transform.SetParent(archwayRuntimeExtrasRoot.transform, false);
+                backWall.transform.position = new Vector3(0f, 2.25f, -14.20f);
+                archwayIncompleteBackWallCollider = backWall.AddComponent<BoxCollider>();
+                archwayIncompleteBackWallCollider.isTrigger = false;
+                archwayIncompleteBackWallCollider.size = new Vector3(2.85f, 4.90f, 0.35f);
+            }
+
+            // Transparent side guard walls along the exit passage so the player can never slip sideways out of bounds
+            if (archwayRuntimeExtrasRoot.transform.Find("Archway_Passage_SideGuard_L") == null)
+            {
+                GameObject leftGuard = new GameObject("Archway_Passage_SideGuard_L");
+                leftGuard.transform.SetParent(archwayRuntimeExtrasRoot.transform, false);
+                leftGuard.transform.position = new Vector3(-1.32f, 2.25f, -18.5f);
+                BoxCollider lg = leftGuard.AddComponent<BoxCollider>();
+                lg.isTrigger = false;
+                lg.size = new Vector3(0.32f, 4.90f, 13.0f);
+
+                GameObject rightGuard = new GameObject("Archway_Passage_SideGuard_R");
+                rightGuard.transform.SetParent(archwayRuntimeExtrasRoot.transform, false);
+                rightGuard.transform.position = new Vector3(1.32f, 2.25f, -18.5f);
+                BoxCollider rg = rightGuard.AddComponent<BoxCollider>();
+                rg.isTrigger = false;
+                rg.size = new Vector3(0.32f, 4.90f, 13.0f);
+            }
+        }
+
+        private void UpdateArchwayIncompleteBlocker()
+        {
+            if (!isAct1FromLevel1 && archwayGateBlockerCollider != null)
+            {
+                // In Act 2, treat the archway as a normal solid wall until the player has interacted with the Armillary Sphere!
+                archwayGateBlockerCollider.enabled = !hasTouchedArmillarySphereInAct2;
+            }
+
+            if (archwayIncompleteBackWallCollider == null) return;
+            bool shouldBlockBack;
+            if (isAct1FromLevel1)
+            {
+                shouldBlockBack = !isArchwayEndingPlaying
+                    && GetRingValue(RingControlKind.TailLength) > act1TailShortenedThreshold;
+            }
+            else
+            {
+                shouldBlockBack = !isArchwayEndingPlaying && !isAct2WalkThroughConfirmed;
+            }
+            archwayIncompleteBackWallCollider.enabled = shouldBlockBack;
+        }
+
+        private void MarkArmillarySphereTouchedInAct2()
+        {
+            if (isAct1FromLevel1 || hasTouchedArmillarySphereInAct2) return;
+            hasTouchedArmillarySphereInAct2 = true;
+            UpdateArchwayIncompleteBlocker();
+        }
+
+        private void EnsureArchwayStarryVoidVisuals()
+        {
+            EnsureArchwayRuntimeRoot();
+
+            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default");
+            Material pureBlackMat = new Material(unlitShader);
+            if (pureBlackMat.HasProperty("_BaseColor")) pureBlackMat.SetColor("_BaseColor", Color.black);
+            if (pureBlackMat.HasProperty("_Color")) pureBlackMat.SetColor("_Color", Color.black);
+            if (pureBlackMat.HasProperty("_Cull")) pureBlackMat.SetFloat("_Cull", 0f); // Double-sided pure black
+
+            // Build a seamless pure-black cosmic tunnel behind the doorway (z = -12.15 .. -24.30)
+            // for BOTH Act 1 and Act 2 so stepping through the wall is always cleanly pitch-black!
+            if (archwayRuntimeExtrasRoot.transform.Find("Archway_BlackCosmos_Curtain") == null)
+            {
+                CreatePureBlackQuad("Archway_BlackCosmos_Curtain", new Vector3(0f, 2.25f, -24.20f), Quaternion.Euler(0f, 180f, 0f), new Vector3(5.2f, 5.2f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_WallL", new Vector3(-1.38f, 2.25f, -18.20f), Quaternion.Euler(0f, -90f, 0f), new Vector3(12.4f, 5.2f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_WallR", new Vector3(1.38f, 2.25f, -18.20f), Quaternion.Euler(0f, 90f, 0f), new Vector3(12.4f, 5.2f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_Ceil", new Vector3(0f, 4.35f, -18.20f), Quaternion.Euler(-90f, 0f, 0f), new Vector3(4.6f, 12.4f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_Floor", new Vector3(0f, 0.01f, -18.20f), Quaternion.Euler(90f, 0f, 0f), new Vector3(4.6f, 12.4f, 1f), pureBlackMat);
+            }
+
+            if (!isAct1FromLevel1) return;
+
+            // Turn the entire open archway alcove pitch-black (disable bright exit light & darken corridor panels)
+            if (archwayOpenFrameGroup != null)
+            {
+                foreach (Light lt in archwayOpenFrameGroup.GetComponentsInChildren<Light>(true))
+                {
+                    lt.enabled = false;
+                }
+                foreach (MeshRenderer mr in archwayOpenFrameGroup.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    mr.sharedMaterial = pureBlackMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+            }
+
+            // Build crisp circular radial starlight texture + 2-layer twinkling starfield particles inside the black archway!
+            if (generatedStarParticleTex == null)
+                generatedStarParticleTex = CreateStarSparkTexture(64);
+
+            Shader partShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            Material starMat = new Material(partShader);
+            if (starMat.HasProperty("_BaseMap")) starMat.SetTexture("_BaseMap", generatedStarParticleTex);
+            starMat.mainTexture = generatedStarParticleTex;
+            if (starMat.HasProperty("_BaseColor")) starMat.SetColor("_BaseColor", Color.white);
+            if (starMat.HasProperty("_Surface")) starMat.SetFloat("_Surface", 1f);
+            if (starMat.HasProperty("_Blend")) starMat.SetFloat("_Blend", 2f); // Additive glow
+            if (starMat.HasProperty("_SrcBlend")) starMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (starMat.HasProperty("_DstBlend")) starMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            if (starMat.HasProperty("_ZWrite")) starMat.SetFloat("_ZWrite", 0f);
+            starMat.renderQueue = 3150;
+
+            if (archwayVoidParticles == null)
+            {
+                archwayVoidParticles = BuildArchwayStarParticleLayer(
+                    "Archway_Starfield_Primary",
+                    new Vector3(0f, 1.95f, -13.75f),
+                    new Vector3(2.15f, 3.55f, 2.95f),
+                    rateOverTime: 46f,
+                    minSize: 0.016f,
+                    maxSize: 0.044f,
+                    minLife: 2.8f,
+                    maxLife: 5.0f,
+                    minSpeed: 0.03f,
+                    maxSpeed: 0.14f,
+                    starMat: starMat);
+            }
+
+            if (archwayStarDustSecondary == null)
+            {
+                archwayStarDustSecondary = BuildArchwayStarParticleLayer(
+                    "Archway_Starfield_DustShimmer",
+                    new Vector3(0f, 1.90f, -13.65f),
+                    new Vector3(2.25f, 3.60f, 3.10f),
+                    rateOverTime: 65f,
+                    minSize: 0.007f,
+                    maxSize: 0.019f,
+                    minLife: 2.2f,
+                    maxLife: 4.2f,
+                    minSpeed: 0.02f,
+                    maxSpeed: 0.09f,
+                    starMat: starMat);
+            }
+        }
+
+        private void CreatePureBlackQuad(string quadName, Vector3 pos, Quaternion rot, Vector3 scale, Material mat)
+        {
+            GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = quadName;
+            Destroy(q.GetComponent<Collider>());
+            q.transform.SetParent(archwayRuntimeExtrasRoot.transform, false);
+            q.transform.position = pos;
+            q.transform.rotation = rot;
+            q.transform.localScale = scale;
+            MeshRenderer mr = q.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+        }
+
+        private ParticleSystem BuildArchwayStarParticleLayer(
+            string objName,
+            Vector3 worldPos,
+            Vector3 boxSize,
+            float rateOverTime,
+            float minSize,
+            float maxSize,
+            float minLife,
+            float maxLife,
+            float minSpeed,
+            float maxSpeed,
+            Material starMat)
+        {
+            GameObject go = new GameObject(objName);
+            go.transform.SetParent(archwayRuntimeExtrasRoot.transform, false);
+            go.transform.position = worldPos;
+
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.prewarm = true;
+            main.duration = 6f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 320;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(minLife, maxLife);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(minSpeed, maxSpeed);
+            main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
+            main.gravityModifier = 0f;
+
+            Gradient startColors = new Gradient();
+            startColors.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1.00f, 1.00f, 1.00f), 0.0f),
+                    new GradientColorKey(new Color(0.74f, 0.88f, 1.00f), 0.52f),
+                    new GradientColorKey(new Color(1.00f, 0.93f, 0.72f), 1.0f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0.95f, 0f),
+                    new GradientAlphaKey(0.95f, 1f)
+                });
+            main.startColor = new ParticleSystem.MinMaxGradient(startColors);
+
+            var em = ps.emission;
+            em.rateOverTime = rateOverTime;
+
+            var sh = ps.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Box;
+            sh.scale = boxSize;
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(-0.04f, 0.04f);
+            vel.y = new ParticleSystem.MinMaxCurve(0.02f, 0.09f);
+            vel.z = new ParticleSystem.MinMaxCurve(0.03f, 0.14f); // Gently drift toward the hall doorway
+
+            var colOver = ps.colorOverLifetime;
+            colOver.enabled = true;
+            Gradient alphaCurve = new Gradient();
+            alphaCurve.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[]
+                {
+                    new GradientAlphaKey(0.0f, 0.00f),
+                    new GradientAlphaKey(0.95f, 0.25f),
+                    new GradientAlphaKey(0.55f, 0.55f),
+                    new GradientAlphaKey(1.00f, 0.78f),
+                    new GradientAlphaKey(0.0f, 1.00f)
+                });
+            colOver.color = alphaCurve;
+
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.05f;
+            noise.frequency = 0.45f;
+            noise.scrollSpeed = 0.18f;
+
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            rend.sharedMaterial = starMat;
+            rend.renderMode = ParticleSystemRenderMode.Billboard;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+
+            return ps;
+        }
+
+        private static Texture2D CreateStarSparkTexture(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y + 0.5f) / size * 2f - 1f;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x + 0.5f) / size * 2f - 1f;
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+                    float core = Mathf.Exp(-r * r * 14f);
+                    float halo = Mathf.Exp(-r * r * 3.8f) * 0.42f;
+                    // Subtle 4-point star twinkle flare
+                    float cross = (Mathf.Exp(-Mathf.Abs(nx) * 14f) * Mathf.Exp(-Mathf.Abs(ny) * 2.6f)
+                                 + Mathf.Exp(-Mathf.Abs(ny) * 14f) * Mathf.Exp(-Mathf.Abs(nx) * 2.6f)) * 0.32f;
+                    float a = Mathf.Clamp01(core + halo + cross) * Mathf.Clamp01(1f - r);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return tex;
         }
 
         private void CacheSanctuaryTorches()
@@ -931,9 +1238,17 @@ namespace MiniProject.Altar
 
             if (isReminderDialogueOpen)
             {
-                if (reminderOpenedFrame != Time.frameCount && WasCloseReminderPressed())
+                if (reminderOpenedFrame != Time.frameCount)
                 {
-                    CloseForgotShortTailReminder();
+                    if (isReminderConfirmMode)
+                    {
+                        if (WasEscapeSkipPressed())
+                            CloseReminderDialogue(confirmedAct2Exit: false);
+                    }
+                    else if (WasCloseReminderPressed())
+                    {
+                        CloseReminderDialogue(confirmedAct2Exit: false);
+                    }
                 }
                 return;
             }
@@ -1202,6 +1517,7 @@ namespace MiniProject.Altar
         {
             lockedRing = ring;
             usedKeyRotationSinceMouseMove = false;
+            MarkArmillarySphereTouchedInAct2();
             Transform ringTr = ring.ringTransform;
             lockedGrabLocalPos = ringTr.InverseTransformPoint(hitWorldPos);
 
@@ -1421,6 +1737,7 @@ namespace MiniProject.Altar
         {
             HeroRabbitTailMorphController.SetLiveTailLength(v);
             if (savePref) GameProgressState.TailLength01 = v;
+            UpdateArchwayIncompleteBlocker();
         }
 
         private void ApplySkyBrightness(float v, bool savePref)
@@ -1638,6 +1955,7 @@ namespace MiniProject.Altar
                         }
 
                         GameProgressState.KingRingInserted = true;
+                        MarkArmillarySphereTouchedInAct2();
                         PlayClip(insertChordClip, 0.90f);
                     }
                 }
@@ -1669,7 +1987,7 @@ namespace MiniProject.Altar
 
             if (string.IsNullOrEmpty(promptMsg) && lockedRing != null)
             {
-                promptMsg = "移動視角拖動圓環（亦可用 A / D 轉動）  [左鍵] 放開";
+                promptMsg = "移動視角拖動圓環  [左鍵] 放開";
             }
 
             if (actionPromptPill != null)
@@ -1743,11 +2061,16 @@ namespace MiniProject.Altar
                 Destroy(sfxObj, openGateSfxClip.length + 0.5f);
             }
 
-            // Immediately awaken delicate dark-void stardust particles inside the opening archway!
+            // Immediately awaken pure-black cosmic starlight particles inside the opening archway!
             if (archwayVoidParticles != null)
             {
                 archwayVoidParticles.gameObject.SetActive(true);
                 archwayVoidParticles.Play();
+            }
+            if (archwayStarDustSecondary != null)
+            {
+                archwayStarDustSecondary.gameObject.SetActive(true);
+                archwayStarDustSecondary.Play();
             }
 
             // Smoothly pan camera to the gate while raising the stone wall slab upward into the ceiling!
@@ -1837,6 +2160,7 @@ namespace MiniProject.Altar
             if (isArchwayEndingPlaying || isReminderDialogueOpen) return;
             if (Time.unscaledTime < archwayTriggerCooldownUntil) return;
             if (isAct1FromLevel1 && !isAct1GateOpened) return;
+            if (!isAct1FromLevel1 && !hasTouchedArmillarySphereInAct2) return;
 
             if (playerController == null) playerController = pc;
 
@@ -1844,20 +2168,30 @@ namespace MiniProject.Altar
             // If tail is still long, show reminder dialogue ("我是不是忘記什麼了？") and let the player walk back inside themselves.
             if (isAct1FromLevel1 && GetRingValue(RingControlKind.TailLength) > act1TailShortenedThreshold)
             {
-                OpenForgotShortTailReminder();
+                StoryContentData.Reload();
+                OpenReminderDialogue(StoryContentData.AltarForgotShortTailPrompt, confirmMode: false);
+                return;
+            }
+
+            // Act 2 (after Level 2-2): First ask self-talk confirmation ("我真的要繼續往牆壁走嗎？") before playing the ending!
+            if (!isAct1FromLevel1 && !isAct2WalkThroughConfirmed)
+            {
+                StoryContentData.Reload();
+                OpenReminderDialogue(StoryContentData.AltarAct2WalkThroughConfirmPrompt, confirmMode: true);
                 return;
             }
 
             StartCoroutine(PlayArchwayEndingRoutine());
         }
 
-        private void OpenForgotShortTailReminder()
+        private void OpenReminderDialogue(string bodyLine, bool confirmMode)
         {
             if (isReminderDialogueOpen) return;
             EnsureReminderDialogueUi();
 
             ReleaseLockedRing();
             isReminderDialogueOpen = true;
+            isReminderConfirmMode = confirmMode;
             s_isReminderDialogueOpen = true;
             reminderOpenedFrame = Time.frameCount;
 
@@ -1873,9 +2207,12 @@ namespace MiniProject.Altar
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            StoryContentData.Reload();
             if (reminderBodyText != null)
-                reminderBodyText.text = StoryContentData.AltarForgotShortTailPrompt;
+                reminderBodyText.text = bodyLine;
+            if (reminderCancelBtnObj != null)
+                reminderCancelBtnObj.SetActive(confirmMode);
+            if (reminderConfirmBtnLabel != null)
+                reminderConfirmBtnLabel.text = confirmMode ? "是，繼續往前" : "繼 續";
 
             if (reminderRoot != null)
                 reminderRoot.SetActive(true);
@@ -1887,21 +2224,41 @@ namespace MiniProject.Altar
             }
         }
 
-        private void CloseForgotShortTailReminder()
+        private void CloseReminderDialogue(bool confirmedAct2Exit)
         {
             if (!isReminderDialogueOpen) return;
 
+            bool wasConfirmMode = isReminderConfirmMode;
             isReminderDialogueOpen = false;
+            isReminderConfirmMode = false;
             s_isReminderDialogueOpen = false;
             s_lastReminderCloseFrame = Time.frameCount;
             archwayTriggerCooldownUntil = Time.unscaledTime + 0.45f;
 
             if (reminderRoot != null)
                 reminderRoot.SetActive(false);
+
+            if (wasConfirmMode && confirmedAct2Exit)
+            {
+                isAct2WalkThroughConfirmed = true;
+                UpdateArchwayIncompleteBlocker();
+                if (playerController != null)
+                {
+                    playerController.InputLocked = false;
+                    playerController.SetCursorLocked(true);
+                }
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                StartCoroutine(PlayArchwayEndingRoutine());
+                return;
+            }
+
             if (reticleRingRT != null)
                 reticleRingRT.gameObject.SetActive(true);
 
             // Leave the player right where they are so they walk back inside themselves
+            // Keep transparent back wall active until condition is satisfied so they cannot walk out of bounds!
+            UpdateArchwayIncompleteBlocker();
             if (playerController != null)
             {
                 playerController.InputLocked = false;
@@ -2006,29 +2363,59 @@ namespace MiniProject.Altar
             foot.transform.SetParent(card.transform, false);
             HorizontalLayoutGroup hlg = foot.AddComponent<HorizontalLayoutGroup>();
             hlg.childAlignment = TextAnchor.MiddleRight;
+            hlg.spacing = 16f;
             hlg.childControlWidth = false;
             hlg.childControlHeight = false;
             LayoutElement footLe = foot.AddComponent<LayoutElement>();
             footLe.preferredHeight = 48f;
 
+            // Cancel button (shown only in Act 2 walk-through confirmation mode)
+            reminderCancelBtnObj = new GameObject("CancelBtn", typeof(RectTransform));
+            reminderCancelBtnObj.transform.SetParent(foot.transform, false);
+            Image cancelBg = reminderCancelBtnObj.AddComponent<Image>();
+            cancelBg.color = new Color(0.18f, 0.21f, 0.30f, 0.96f);
+            Outline cancelOl = reminderCancelBtnObj.AddComponent<Outline>();
+            cancelOl.effectColor = new Color(0.75f, 0.80f, 0.90f, 0.45f);
+            cancelOl.effectDistance = new Vector2(1.5f, -1.5f);
+            RectTransform cancelRt = reminderCancelBtnObj.GetComponent<RectTransform>();
+            cancelRt.sizeDelta = new Vector2(168f, 44f);
+            Button cancelBtn = reminderCancelBtnObj.AddComponent<Button>();
+            cancelBtn.onClick.AddListener(() => CloseReminderDialogue(confirmedAct2Exit: false));
+
+            GameObject cancelTxtObj = new GameObject("Label", typeof(RectTransform));
+            cancelTxtObj.transform.SetParent(reminderCancelBtnObj.transform, false);
+            Text cancelTxt = cancelTxtObj.AddComponent<Text>();
+            cancelTxt.font = uiFont;
+            cancelTxt.text = "否，再看看";
+            cancelTxt.fontSize = 21;
+            cancelTxt.fontStyle = FontStyle.Bold;
+            cancelTxt.color = new Color(0.90f, 0.92f, 0.96f, 1f);
+            cancelTxt.alignment = TextAnchor.MiddleCenter;
+            RectTransform ctRt = cancelTxtObj.GetComponent<RectTransform>();
+            ctRt.anchorMin = Vector2.zero;
+            ctRt.anchorMax = Vector2.one;
+            ctRt.offsetMin = Vector2.zero;
+            ctRt.offsetMax = Vector2.zero;
+
+            // Confirm / Continue button
             GameObject btnObj = new GameObject("CloseBtn", typeof(RectTransform));
             btnObj.transform.SetParent(foot.transform, false);
             Image btnBg = btnObj.AddComponent<Image>();
             btnBg.color = new Color(0.84f, 0.68f, 0.28f, 0.96f);
             RectTransform btnRt = btnObj.GetComponent<RectTransform>();
-            btnRt.sizeDelta = new Vector2(168f, 44f);
+            btnRt.sizeDelta = new Vector2(184f, 44f);
             Button btn = btnObj.AddComponent<Button>();
-            btn.onClick.AddListener(CloseForgotShortTailReminder);
+            btn.onClick.AddListener(() => CloseReminderDialogue(confirmedAct2Exit: isReminderConfirmMode));
 
             GameObject btnTxtObj = new GameObject("Label", typeof(RectTransform));
             btnTxtObj.transform.SetParent(btnObj.transform, false);
-            Text btnTxt = btnTxtObj.AddComponent<Text>();
-            btnTxt.font = uiFont;
-            btnTxt.text = "繼 續";
-            btnTxt.fontSize = 22;
-            btnTxt.fontStyle = FontStyle.Bold;
-            btnTxt.color = new Color(0.08f, 0.08f, 0.10f, 1f);
-            btnTxt.alignment = TextAnchor.MiddleCenter;
+            reminderConfirmBtnLabel = btnTxtObj.AddComponent<Text>();
+            reminderConfirmBtnLabel.font = uiFont;
+            reminderConfirmBtnLabel.text = "繼 續";
+            reminderConfirmBtnLabel.fontSize = 22;
+            reminderConfirmBtnLabel.fontStyle = FontStyle.Bold;
+            reminderConfirmBtnLabel.color = new Color(0.08f, 0.08f, 0.10f, 1f);
+            reminderConfirmBtnLabel.alignment = TextAnchor.MiddleCenter;
             RectTransform btRt = btnTxtObj.GetComponent<RectTransform>();
             btRt.anchorMin = Vector2.zero;
             btRt.anchorMax = Vector2.one;
@@ -2064,6 +2451,7 @@ namespace MiniProject.Altar
         {
             isArchwayEndingPlaying = true;
             IsCutscenePlaying = true;
+            UpdateArchwayIncompleteBlocker();
             ReleaseLockedRing();
             PersistAllRingValues();
 
