@@ -15,7 +15,7 @@ namespace MiniProject.UI
 {
     /// <summary>
     /// Universal circular top-right Minimap for all playable scenes:
-    ///   Level1_Main, BossArena, SampleScene, InfiniteStairsScene, RabbitKingdom_Night.
+    ///   Level1_Main, BossArena, BrokenPortalScene, InfiniteStairsScene, RabbitKingdom_Night.
     /// - Live orthographic top-down camera feed masked into a sleek gold-rimmed circle
     /// - Rotating golden player arrow + North indicator
     /// - Color-coded blips for Portals (Cyan), Boss Weakpoints (Red), and Village Rabbit NPCs (Amber)
@@ -140,7 +140,7 @@ namespace MiniProject.UI
                     orthoSize = 14f;
                     cameraHeightOffset = 26f;
                     break;
-                case "SampleScene":
+                case "BrokenPortalScene":
                     orthoSize = 20f;
                     cameraHeightOffset = 36f;
                     break;

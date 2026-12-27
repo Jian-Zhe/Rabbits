@@ -23,7 +23,7 @@ namespace MiniProject.Altar
     /// - Detached small polar ring on the floor ONLY spawns after clearing Level 2-2 (Level2Cleared / Act2_WorldRules):
     ///     - Only shows pickup/insert prompts when the player walks right up close!
     ///     - Inserting it into the Armillary Sphere unlocks "Play as King" on Main Menu.
-    /// - Press [F] anytime to save current world parameters and return to Main Menu (SampleScene).
+    /// - Press [F] anytime to save current world parameters and return to Main Menu (BrokenPortalScene).
     /// </summary>
     public class ArmillarySphereController : MonoBehaviour
     {

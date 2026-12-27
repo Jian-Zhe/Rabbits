@@ -9,7 +9,7 @@ namespace MiniProject.EditorTools
     /// <summary>
     /// 1. Organizes Assets/ and renames bulky third-party asset folders into short clean paths under Assets/External/
     ///    using AssetDatabase.MoveAsset (preserving 100% of .meta GUID references!).
-    /// 2. Syncs Level 2 (SampleScene, InfiniteStairsScene), RabbitKingdom_Night, and BossArena character SFX
+    /// 2. Syncs Level 2 (BrokenPortalScene, InfiniteStairsScene), RabbitKingdom_Night, and BossArena character SFX
     ///    with Level 1's exact AudioClips (walk, run, jump) and mutes noisy walking/landing thuds.
     /// </summary>
     public static class OrganizeAndSyncAudioTool
@@ -70,7 +70,7 @@ namespace MiniProject.EditorTools
 
             string originalScene = SceneManager.GetActiveScene().path;
 
-            SyncCharacterControllerScene("Assets/Scenes/SampleScene.unity", walkClip, runClip, jumpClip);
+            SyncCharacterControllerScene("Assets/Scenes/BrokenPortalScene.unity", walkClip, runClip, jumpClip);
             SyncCharacterControllerScene("Assets/Scenes/InfiniteStairsScene.unity", walkClip, runClip, jumpClip);
             SyncCharacterControllerScene("Assets/Scenes/RabbitKingdom_Night.unity", walkClip, runClip, jumpClip);
             SyncBossArenaAudio("Assets/Scenes/BossArena.unity", walkClip, runClip, slowClip, jumpClip, dashClip);

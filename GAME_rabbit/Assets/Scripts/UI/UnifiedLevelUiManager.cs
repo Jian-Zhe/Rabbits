@@ -108,9 +108,9 @@ namespace MiniProject.UI
 
             string sname = active.name;
 
-            // Level 2 scenes (SampleScene & InfiniteStairsScene) already use GameFlowManager directly;
+            // Level 2 scenes (BrokenPortalScene & InfiniteStairsScene) already use GameFlowManager directly;
             // cutscene scenes should remain clean without gameplay HUD.
-            if (sname == "SampleScene" ||
+            if (sname == "BrokenPortalScene" ||
                 sname == "InfiniteStairsScene" ||
                 sname == "Ending_OldKing_Cutscene" ||
                 sname == "Flashback_Staircase_Filming")

@@ -72,6 +72,13 @@ namespace MiniProject.Village
         private PlayerRabbitVisualController rabbitVisual;
         private Camera mainCam;
         private readonly List<Material> rimMats = new List<Material>();
+        private Texture2D softGlowTex;
+        private Texture2D softRingTex;
+        private Material altarAdditiveMat;
+        private Material altarAlphaMat;
+        private Material portalAdditiveMat;
+        private Material portalAlphaMat;
+        private Material altarRingMat;
         private float hoverGlow;
         private float openCooldownUntil;
         private Vector3 placedBasePos;
@@ -157,6 +164,13 @@ namespace MiniProject.Village
                 if (rimMats[i] != null) Destroy(rimMats[i]);
             }
             rimMats.Clear();
+            if (altarAdditiveMat != null) Destroy(altarAdditiveMat);
+            if (altarAlphaMat != null) Destroy(altarAlphaMat);
+            if (portalAdditiveMat != null) Destroy(portalAdditiveMat);
+            if (portalAlphaMat != null) Destroy(portalAlphaMat);
+            if (altarRingMat != null) Destroy(altarRingMat);
+            if (softGlowTex != null) Destroy(softGlowTex);
+            if (softRingTex != null) Destroy(softRingTex);
         }
 
         private void ResolveSceneTargets()
@@ -467,20 +481,22 @@ namespace MiniProject.Village
 
             if (bookSoftLight != null)
             {
-                bookSoftLight.intensity = 1.6f;
+                bookSoftLight.color = new Color(1.0f, 0.87f, 0.64f, 1f);
+                bookSoftLight.intensity = 1.45f;
                 bookSoftLight.range = 4.2f;
             }
             if (pedestalAuraLight != null)
             {
                 pedestalAuraLight.enabled = true;
-                pedestalAuraLight.intensity = 3.2f;
+                pedestalAuraLight.color = new Color(0.96f, 0.86f, 0.66f, 1f);
+                pedestalAuraLight.intensity = 2.6f;
             }
 
-            // Awaken the central portal with a luminous particle burst!
+            // Awaken the central portal with distinct, finely textured layered particle effects!
             SetPortalActiveState(true);
-            SpawnPortalAwakenBurst(destPos);
+            SpawnAltarBookPlacedEffect(destPos);
             if (portalRootObject != null)
-                SpawnPortalAwakenBurst(portalRootObject.transform.position + Vector3.up * 1.4f);
+                SpawnPortalAwakenEffect(portalRootObject.transform.position + Vector3.up * 1.4f);
 
             isPlacingAnimation = false;
         }
@@ -513,7 +529,7 @@ namespace MiniProject.Village
             }
 
             SetPortalActiveState(true);
-            if (playBurst) SpawnPortalAwakenBurst(placedBasePos);
+            if (playBurst) SpawnAltarBookPlacedEffect(placedBasePos);
         }
 
         private void SetPortalActiveState(bool active)
@@ -526,56 +542,448 @@ namespace MiniProject.Village
                 pedestalAuraLight.enabled = active;
         }
 
-        private void SpawnPortalAwakenBurst(Vector3 pos)
+        private void EnsureParticleAssets()
         {
-            GameObject fx = new GameObject("Portal_Awaken_Burst");
-            fx.transform.position = pos;
-            ParticleSystem ps = fx.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var m = ps.main;
-            m.playOnAwake = false;
-            m.loop = false;
-            m.duration = 1.4f;
-            m.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
-            m.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.8f);
-            m.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.065f);
-            m.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(1.0f, 0.92f, 0.56f, 0.95f),
-                new Color(0.45f, 0.92f, 1.0f, 0.90f)
-            );
-            m.simulationSpace = ParticleSystemSimulationSpace.World;
+            if (softGlowTex == null)
+            {
+                const int size = 64;
+                softGlowTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                softGlowTex.wrapMode = TextureWrapMode.Clamp;
+                for (int y = 0; y < size; y++)
+                {
+                    float ny = (y + 0.5f) / size * 2f - 1f;
+                    for (int x = 0; x < size; x++)
+                    {
+                        float nx = (x + 0.5f) / size * 2f - 1f;
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+                        float core = Mathf.Exp(-r * r * 6.5f);
+                        float halo = Mathf.Exp(-r * r * 2.6f) * 0.42f;
+                        float edgeFade = Mathf.Clamp01(1f - r);
+                        float a = Mathf.Clamp01((core + halo) * edgeFade);
+                        softGlowTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                softGlowTex.Apply();
+            }
 
-            var em = ps.emission;
-            em.rateOverTime = 0f;
-            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 48) });
+            if (softRingTex == null)
+            {
+                const int size = 128;
+                softRingTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                softRingTex.wrapMode = TextureWrapMode.Clamp;
+                for (int y = 0; y < size; y++)
+                {
+                    float ny = (y + 0.5f) / size * 2f - 1f;
+                    for (int x = 0; x < size; x++)
+                    {
+                        float nx = (x + 0.5f) / size * 2f - 1f;
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+                        float d = (r - 0.72f) / 0.14f;
+                        float ring = Mathf.Exp(-d * d * 2.2f);
+                        float outerFade = Mathf.Clamp01((0.98f - r) / 0.12f);
+                        softRingTex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(ring * outerFade)));
+                    }
+                }
+                softRingTex.Apply();
+            }
 
-            var sh = ps.shape;
-            sh.enabled = true;
-            sh.shapeType = ParticleSystemShapeType.Sphere;
-            sh.radius = 0.25f;
+            if (altarAdditiveMat == null)
+                altarAdditiveMat = CreateParticleMaterial(softGlowTex, additive: true, renderQueue: 3150);
+            if (altarAlphaMat == null)
+                altarAlphaMat = CreateParticleMaterial(softGlowTex, additive: false, renderQueue: 3140);
+            if (portalAdditiveMat == null)
+                portalAdditiveMat = CreateParticleMaterial(softGlowTex, additive: true, renderQueue: 3152);
+            if (portalAlphaMat == null)
+                portalAlphaMat = CreateParticleMaterial(softGlowTex, additive: false, renderQueue: 3142);
+            if (altarRingMat == null)
+                altarRingMat = CreateParticleMaterial(softRingTex, additive: true, renderQueue: 3148);
+        }
 
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            Gradient g = new Gradient();
-            g.SetKeys(
-                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.55f, 0.92f, 1f), 1f) },
-                new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0f, 1f) }
-            );
-            col.color = g;
-
-            var rend = fx.GetComponent<ParticleSystemRenderer>();
+        private static Material CreateParticleMaterial(Texture2D tex, bool additive, int renderQueue)
+        {
             Shader s = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
             Material mat = new Material(s);
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+            mat.mainTexture = tex;
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", additive ? 2f : 0f);
+            if (mat.HasProperty("_AlphaClip")) mat.SetFloat("_AlphaClip", 0f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
             if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            if (mat.HasProperty("_SrcBlendAlpha")) mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            if (mat.HasProperty("_DstBlendAlpha")) mat.SetFloat("_DstBlendAlpha", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
-            mat.renderQueue = 3150;
-            rend.sharedMaterial = mat;
 
-            ps.Play();
-            Destroy(fx, 2.2f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.SetShaderPassEnabled("DepthOnly", false);
+            mat.SetShaderPassEnabled("ShadowCaster", false);
+            mat.renderQueue = renderQueue;
+            return mat;
+        }
+
+        /// <summary>
+        /// Delicate warm ivory, antique gold, and soft amber particles released when placing the ancient book on the altar.
+        /// </summary>
+        private void SpawnAltarBookPlacedEffect(Vector3 pos)
+        {
+            EnsureParticleAssets();
+            GameObject root = new GameObject("Altar_BookPlaced_FX");
+            root.transform.position = pos;
+
+            // Layer 1: Gentle warm ivory-amber halo mist
+            {
+                GameObject mistObj = new GameObject("Altar_SoftMist");
+                mistObj.transform.SetParent(root.transform, false);
+                ParticleSystem ps = mistObj.AddComponent<ParticleSystem>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var m = ps.main;
+                m.playOnAwake = false;
+                m.loop = false;
+                m.duration = 1.6f;
+                m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(1.0f, 1.55f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.18f, 0.45f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.36f);
+                m.gravityModifier = -0.05f;
+                m.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(1.00f, 0.94f, 0.80f, 0.24f),
+                    new Color(0.95f, 0.80f, 0.56f, 0.18f));
+
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[] { new ParticleSystem.Burst(0f, 8) });
+
+                var sh = ps.shape;
+                sh.enabled = true;
+                sh.shapeType = ParticleSystemShapeType.Circle;
+                sh.radius = 0.18f;
+                sh.rotation = new Vector3(-90f, 0f, 0f);
+
+                var sol = ps.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0.45f), new Keyframe(0.4f, 1.05f), new Keyframe(1f, 1.45f)));
+
+                var col = ps.colorOverLifetime;
+                col.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[] { new GradientColorKey(new Color(1f, 0.96f, 0.86f), 0f), new GradientColorKey(new Color(0.94f, 0.78f, 0.52f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.75f, 0.2f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+
+                var rend = mistObj.GetComponent<ParticleSystemRenderer>();
+                rend.sharedMaterial = altarAlphaMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ps.Play();
+            }
+
+            // Layer 2: Fine golden parchment stardust motes swirling gently upward
+            {
+                GameObject dustObj = new GameObject("Altar_FineGoldDust");
+                dustObj.transform.SetParent(root.transform, false);
+                ParticleSystem ps = dustObj.AddComponent<ParticleSystem>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var m = ps.main;
+                m.playOnAwake = false;
+                m.loop = false;
+                m.duration = 2.0f;
+                m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 2.2f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.28f, 1.05f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.032f);
+                m.gravityModifier = -0.09f;
+                m.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(1.00f, 0.95f, 0.82f, 0.88f),
+                    new Color(0.96f, 0.80f, 0.48f, 0.76f));
+
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[]
+                {
+                    new ParticleSystem.Burst(0.00f, 44),
+                    new ParticleSystem.Burst(0.14f, 28)
+                });
+
+                var sh = ps.shape;
+                sh.enabled = true;
+                sh.shapeType = ParticleSystemShapeType.Sphere;
+                sh.radius = 0.20f;
+
+                var limit = ps.limitVelocityOverLifetime;
+                limit.enabled = true;
+                limit.limit = 0.35f;
+                limit.dampen = 0.14f;
+
+                var noise = ps.noise;
+                noise.enabled = true;
+                noise.strength = 0.22f;
+                noise.frequency = 0.95f;
+                noise.scrollSpeed = 0.4f;
+
+                var sol = ps.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0.25f), new Keyframe(0.15f, 1.0f), new Keyframe(0.75f, 0.65f), new Keyframe(1f, 0f)));
+
+                var col = ps.colorOverLifetime;
+                col.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[]
+                    {
+                        new GradientColorKey(new Color(1.00f, 0.97f, 0.88f), 0f),
+                        new GradientColorKey(new Color(0.98f, 0.84f, 0.52f), 0.55f),
+                        new GradientColorKey(new Color(0.88f, 0.66f, 0.38f), 1f)
+                    },
+                    new[]
+                    {
+                        new GradientAlphaKey(0f, 0f),
+                        new GradientAlphaKey(0.90f, 0.12f),
+                        new GradientAlphaKey(0.65f, 0.6f),
+                        new GradientAlphaKey(0f, 1f)
+                    });
+                col.color = g;
+
+                var rend = dustObj.GetComponent<ParticleSystemRenderer>();
+                rend.sharedMaterial = altarAdditiveMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ps.Play();
+            }
+
+            // Layer 3: Subtle expanding warm champagne ripple ring across the altar top
+            {
+                GameObject ringObj = new GameObject("Altar_SoftRing");
+                ringObj.transform.SetParent(root.transform, false);
+                ringObj.transform.localPosition = Vector3.down * 0.08f;
+                ParticleSystem ps = ringObj.AddComponent<ParticleSystem>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var m = ps.main;
+                m.playOnAwake = false;
+                m.loop = false;
+                m.duration = 1.2f;
+                m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.startLifetime = 1.1f;
+                m.startSpeed = 0f;
+                m.startSize = 0.28f;
+                m.startColor = new Color(1.00f, 0.92f, 0.72f, 0.52f);
+
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
+
+                var sol = ps.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0.7f), new Keyframe(0.35f, 2.3f), new Keyframe(1f, 3.8f)));
+
+                var col = ps.colorOverLifetime;
+                col.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[] { new GradientColorKey(new Color(1f, 0.95f, 0.80f), 0f), new GradientColorKey(new Color(0.92f, 0.76f, 0.48f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.60f, 0.14f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+
+                var rend = ringObj.GetComponent<ParticleSystemRenderer>();
+                rend.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+                rend.sharedMaterial = altarRingMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ps.Play();
+            }
+
+            Destroy(root, 3.0f);
+        }
+
+        /// <summary>
+        /// Serene moonlit silver-mist, pale celadon-aqua, and faint starlight particles released when awakening the portal.
+        /// </summary>
+        private void SpawnPortalAwakenEffect(Vector3 pos)
+        {
+            EnsureParticleAssets();
+            GameObject root = new GameObject("Portal_Awaken_FX");
+            root.transform.position = pos;
+
+            // Layer 1: Soft moonlit atmospheric mist blooms blending naturally into the night island
+            {
+                GameObject mistObj = new GameObject("Portal_SoftMist");
+                mistObj.transform.SetParent(root.transform, false);
+                ParticleSystem ps = mistObj.AddComponent<ParticleSystem>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var m = ps.main;
+                m.playOnAwake = false;
+                m.loop = false;
+                m.duration = 2.0f;
+                m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.0f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.70f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.32f, 0.56f);
+                m.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(0.76f, 0.89f, 0.96f, 0.22f),
+                    new Color(0.60f, 0.82f, 0.84f, 0.18f));
+
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[] { new ParticleSystem.Burst(0f, 10) });
+
+                var sh = ps.shape;
+                sh.enabled = true;
+                sh.shapeType = ParticleSystemShapeType.Sphere;
+                sh.radius = 0.35f;
+
+                var sol = ps.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0.45f), new Keyframe(0.45f, 1.15f), new Keyframe(1f, 1.6f)));
+
+                var col = ps.colorOverLifetime;
+                col.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[] { new GradientColorKey(new Color(0.88f, 0.95f, 0.98f), 0f), new GradientColorKey(new Color(0.58f, 0.80f, 0.86f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.75f, 0.22f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+
+                var rend = mistObj.GetComponent<ParticleSystemRenderer>();
+                rend.sharedMaterial = portalAlphaMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ps.Play();
+            }
+
+            // Layer 2: Fine swirling stardust radiating softly outward with gentle drag
+            {
+                GameObject dustObj = new GameObject("Portal_FineStardust");
+                dustObj.transform.SetParent(root.transform, false);
+                ParticleSystem ps = dustObj.AddComponent<ParticleSystem>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var m = ps.main;
+                m.playOnAwake = false;
+                m.loop = false;
+                m.duration = 2.4f;
+                m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.3f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 1.85f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.014f, 0.036f);
+                m.gravityModifier = -0.04f;
+                m.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(0.94f, 0.97f, 1.00f, 0.88f),
+                    new Color(0.62f, 0.86f, 0.92f, 0.80f));
+
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[]
+                {
+                    new ParticleSystem.Burst(0.00f, 60),
+                    new ParticleSystem.Burst(0.18f, 36)
+                });
+
+                var sh = ps.shape;
+                sh.enabled = true;
+                sh.shapeType = ParticleSystemShapeType.Sphere;
+                sh.radius = 0.30f;
+
+                var limit = ps.limitVelocityOverLifetime;
+                limit.enabled = true;
+                limit.limit = 0.42f;
+                limit.dampen = 0.16f;
+
+                var noise = ps.noise;
+                noise.enabled = true;
+                noise.strength = 0.30f;
+                noise.frequency = 0.78f;
+                noise.scrollSpeed = 0.35f;
+
+                var sol = ps.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0.2f), new Keyframe(0.12f, 1.0f), new Keyframe(0.70f, 0.60f), new Keyframe(1f, 0f)));
+
+                var col = ps.colorOverLifetime;
+                col.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[]
+                    {
+                        new GradientColorKey(new Color(0.98f, 0.96f, 0.88f), 0f),   // Subtle warm starlight bridge from the book
+                        new GradientColorKey(new Color(0.74f, 0.91f, 0.96f), 0.45f), // Soft moonlit sky-mist
+                        new GradientColorKey(new Color(0.56f, 0.82f, 0.84f), 1f)     // Pale celadon-aqua fade
+                    },
+                    new[]
+                    {
+                        new GradientAlphaKey(0f, 0f),
+                        new GradientAlphaKey(0.92f, 0.10f),
+                        new GradientAlphaKey(0.65f, 0.58f),
+                        new GradientAlphaKey(0f, 1f)
+                    });
+                col.color = g;
+
+                var rend = dustObj.GetComponent<ParticleSystemRenderer>();
+                rend.sharedMaterial = portalAdditiveMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ps.Play();
+            }
+
+            // Layer 3: Ultra-fine twinkling micro-sparkles with staggered wave timing
+            {
+                GameObject sparkObj = new GameObject("Portal_MicroSparkles");
+                sparkObj.transform.SetParent(root.transform, false);
+                ParticleSystem ps = sparkObj.AddComponent<ParticleSystem>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var m = ps.main;
+                m.playOnAwake = false;
+                m.loop = false;
+                m.duration = 2.6f;
+                m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.7f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.18f, 0.95f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.008f, 0.018f);
+                m.gravityModifier = -0.06f;
+                m.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(1.00f, 0.96f, 0.84f, 0.92f),
+                    new Color(0.84f, 0.95f, 1.00f, 0.90f));
+
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[]
+                {
+                    new ParticleSystem.Burst(0.05f, 20),
+                    new ParticleSystem.Burst(0.32f, 18)
+                });
+
+                var sh = ps.shape;
+                sh.enabled = true;
+                sh.shapeType = ParticleSystemShapeType.Sphere;
+                sh.radius = 0.52f;
+
+                var noise = ps.noise;
+                noise.enabled = true;
+                noise.strength = 0.18f;
+                noise.frequency = 1.25f;
+
+                var sol = ps.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0.2f), new Keyframe(0.25f, 1.0f), new Keyframe(0.55f, 0.45f), new Keyframe(0.8f, 0.9f), new Keyframe(1f, 0f)));
+
+                var col = ps.colorOverLifetime;
+                col.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.76f, 0.92f, 0.96f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.15f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+
+                var rend = sparkObj.GetComponent<ParticleSystemRenderer>();
+                rend.sharedMaterial = portalAdditiveMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ps.Play();
+            }
+
+            Destroy(root, 3.2f);
         }
 
         private void OpenPedestalHint()

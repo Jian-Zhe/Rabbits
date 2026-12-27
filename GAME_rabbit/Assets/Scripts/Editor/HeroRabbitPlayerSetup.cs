@@ -9,10 +9,10 @@ using MiniProject.PortalPuzzle;
 namespace MiniProject.Player.Editor
 {
     /// <summary>
-    /// Upgrades the playable Player character in SampleScene.unity and InfiniteStairsScene.unity
+    /// Upgrades the playable Player character in BrokenPortalScene.unity and InfiniteStairsScene.unity
     /// from the white-box Cube_visual to the distinctive patterned Hero Rabbit with Idle/Walk/Sprint/Jump
     /// skeletal animations, rabbit-height CharacterController & First-Person eye camera (with V-key 3rd-person toggle),
-    /// and recalibrates the SampleScene forced-perspective Solution Platform (Platform_Archipelago_06) height
+    /// and recalibrates the BrokenPortalScene forced-perspective Solution Platform (Platform_Archipelago_06) height
     /// so the shorter Hero Rabbit aligns 100% accurately with the portal solvedViewTarget!
     /// </summary>
     public static class HeroRabbitPlayerSetup
@@ -81,17 +81,17 @@ namespace MiniProject.Player.Editor
             // 4. Apply to InfiniteStairsScene.unity first
             UpgradeScenePlayer("Assets/Scenes/InfiniteStairsScene.unity", heroPrefab, heroMat, heroCtrl, recalibratePortalPlatform: false);
 
-            // 5. Apply to SampleScene.unity AND recalibrate Solution Platform (Platform_Archipelago_06) height!
-            UpgradeScenePlayer("Assets/Scenes/SampleScene.unity", heroPrefab, heroMat, heroCtrl, recalibratePortalPlatform: true);
+            // 5. Apply to BrokenPortalScene.unity AND recalibrate Solution Platform (Platform_Archipelago_06) height!
+            UpgradeScenePlayer("Assets/Scenes/BrokenPortalScene.unity", heroPrefab, heroMat, heroCtrl, recalibratePortalPlatform: true);
 
-            // Re-open SampleScene (or original scene) cleanly
-            if (!string.IsNullOrEmpty(originalScenePath) && originalScenePath != "Assets/Scenes/SampleScene.unity")
+            // Re-open BrokenPortalScene (or original scene) cleanly
+            if (!string.IsNullOrEmpty(originalScenePath) && originalScenePath != "Assets/Scenes/BrokenPortalScene.unity")
             {
                 EditorSceneManager.OpenScene(originalScenePath, OpenSceneMode.Single);
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[HeroRabbitPlayerSetup] Hero Rabbit player & SampleScene portal platform calibration completed cleanly!");
+            Debug.Log("[HeroRabbitPlayerSetup] Hero Rabbit player & BrokenPortalScene portal platform calibration completed cleanly!");
         }
 
         private static void UpgradeScenePlayer(
@@ -175,10 +175,10 @@ namespace MiniProject.Player.Editor
             visCtrl.ConfigureReferences(rabbitVis.transform, anim, camT, new Vector3(0f, RabbitFirstPersonEyeLocalY, 0f));
             EditorUtility.SetDirty(visCtrl);
 
-            // Recalibrate SampleScene's forced-perspective viewing platform height for the shorter Hero Rabbit!
+            // Recalibrate BrokenPortalScene's forced-perspective viewing platform height for the shorter Hero Rabbit!
             if (recalibratePortalPlatform)
             {
-                RecalibrateSampleScenePortalPlatform();
+                RecalibrateBrokenPortalScenePortalPlatform();
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -186,14 +186,14 @@ namespace MiniProject.Player.Editor
             Debug.Log($"[HeroRabbitPlayerSetup] Upgraded Player to patterned Hero Rabbit in {scenePath} (EyeHeight={RabbitGroundedEyeHeight:F2}m).");
         }
 
-        private static void RecalibrateSampleScenePortalPlatform()
+        private static void RecalibrateBrokenPortalScenePortalPlatform()
         {
             PerspectivePortalTestLogic puzzle = Object.FindAnyObjectByType<PerspectivePortalTestLogic>();
             PerspectivePlatformGenerator gen = Object.FindAnyObjectByType<PerspectivePlatformGenerator>();
 
             if (puzzle == null || puzzle.solvedViewTarget == null)
             {
-                Debug.LogWarning("[HeroRabbitPlayerSetup] Could not find PortalPuzzle solvedViewTarget in SampleScene.");
+                Debug.LogWarning("[HeroRabbitPlayerSetup] Could not find PortalPuzzle solvedViewTarget in BrokenPortalScene.");
                 return;
             }
 

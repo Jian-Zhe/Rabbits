@@ -15,7 +15,7 @@ namespace MiniProject.EditorTools
     ///   2. Assets/Scenes/AltarSanctuary.unity (Dungeon sanctuary hall, near-white lighting, Altar prop, Hero Rabbit)
     ///   3. BossArena.unity exit portal -> AltarSanctuary + finer Level 1 jump particles
     ///   4. Level1_Main.unity finer jump particles
-    ///   5. RabbitKingdom_Night.unity VillageDialogueManager + Minimap-visible Portal -> SampleScene (Level 2-1)
+    ///   5. RabbitKingdom_Night.unity VillageDialogueManager + Minimap-visible Portal -> BrokenPortalScene (Level 2-1)
     ///   6. EditorBuildSettings registration
     /// </summary>
     public static class AltarAndFlowBuilder
@@ -73,7 +73,7 @@ namespace MiniProject.EditorTools
             // 4. Update Level1_Main.unity (fine jump particles)
             UpdateLevel1AndBossScene(Level1ScenePath, redirectExitToAltar: false);
 
-            // 5. Update RabbitKingdom_Night.unity (VillageDialogueManager + Portal to SampleScene)
+            // 5. Update RabbitKingdom_Night.unity (VillageDialogueManager + Portal to BrokenPortalScene)
             UpdateRabbitKingdomScene();
 
             // 6. Register AltarSanctuary in EditorBuildSettings
@@ -750,7 +750,7 @@ namespace MiniProject.EditorTools
                 dlgObj.AddComponent<VillageDialogueManager>();
             }
 
-            // 2. Place a clear, grounded, Minimap-visible Portal to Level 2-1 (SampleScene)
+            // 2. Place a clear, grounded, Minimap-visible Portal to Level 2-1 (BrokenPortalScene)
             // Directly in front of the iconic glowing Ancient Portal Shrine monument at (10.9, groundY, 0.25)
             // right on the main village plaza path where the player walks straight toward it!
             GameObject existingPortal = GameObject.Find("RabbitKingdom_Portal_To_Level2_1");
@@ -801,7 +801,7 @@ namespace MiniProject.EditorTools
             var modeProp = gpSo.FindProperty("portalMode");
             var sceneProp = gpSo.FindProperty("targetSceneName");
             if (modeProp != null) modeProp.enumValueIndex = (int)GamePortal.PortalMode.LoadScene;
-            if (sceneProp != null) sceneProp.stringValue = "SampleScene";
+            if (sceneProp != null) sceneProp.stringValue = "BrokenPortalScene";
             gpSo.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(gp);
 
@@ -830,14 +830,14 @@ namespace MiniProject.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, RabbitKingdomScenePath);
-            Debug.Log($"[AltarAndFlowBuilder] Updated RabbitKingdom_Night with VillageDialogueManager & RabbitKingdom_Portal_To_Level2_1 at {candidate} -> SampleScene.");
+            Debug.Log($"[AltarAndFlowBuilder] Updated RabbitKingdom_Night with VillageDialogueManager & RabbitKingdom_Portal_To_Level2_1 at {candidate} -> BrokenPortalScene.");
         }
 
         private static void UpdateBuildSettings()
         {
             string[] orderedScenes =
             {
-                "Assets/Scenes/SampleScene.unity",
+                "Assets/Scenes/BrokenPortalScene.unity",
                 "Assets/Scenes/Level1_Main.unity",
                 "Assets/Scenes/BossArena.unity",
                 "Assets/Scenes/AltarSanctuary.unity",

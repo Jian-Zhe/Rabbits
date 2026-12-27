@@ -10,7 +10,7 @@ namespace MiniProject.EditorTools
 {
     /// <summary>
     /// Full Audio Pipeline Setup:
-    /// - Level 2-1 (SampleScene): level2-1.wav continuous loop + Dungeon Music Reverb + 3D Torches + Stone Dungeon ReverbZone
+    /// - Level 2-1 (BrokenPortalScene): level2-1.wav continuous loop + Dungeon Music Reverb + 3D Torches + Stone Dungeon ReverbZone
     /// - Level 2-2 (InfiniteStairsScene): level2-2.wav (6s silent gap) + Ethereal Abyss Music Reverb
     ///   + inspiration.wav one-shot smooth crossfade on footprint loop closure
     ///   + flame.wav 3D spatial fly-by whoosh on jumping into the void
@@ -26,7 +26,7 @@ namespace MiniProject.EditorTools
         private const string FlamePath = "Assets/Audio/flame.wav";
         private const string TorchFirePath = "Assets/Audio/torch_fire.wav";
 
-        private const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+        private const string BrokenPortalScenePath = "Assets/Scenes/BrokenPortalScene.unity";
         private const string InfiniteStairsPath = "Assets/Scenes/InfiniteStairsScene.unity";
         private const string Level1MainPath = "Assets/Scenes/Level1_Main.unity";
         private const string BossArenaPath = "Assets/Scenes/BossArena.unity";
@@ -71,9 +71,9 @@ namespace MiniProject.EditorTools
 
             string originalScene = SceneManager.GetActiveScene().path;
 
-            // 2. SampleScene (Level 2-1 Broken Portal)
+            // 2. BrokenPortalScene (Level 2-1 Broken Portal)
             ConfigureLevel2Scene(
-                SampleScenePath,
+                BrokenPortalScenePath,
                 clip21,
                 bgmVolume: 0.40f,
                 loopGapSeconds: 0f,

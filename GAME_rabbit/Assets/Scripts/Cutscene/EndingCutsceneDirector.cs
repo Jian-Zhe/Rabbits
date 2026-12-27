@@ -77,7 +77,7 @@ namespace MiniProject.Cutscene
         [Header("Playback Controls")]
         public bool autoPlay = true;
         public float currentTime = 0f;
-        public float totalDuration = 63.5f;
+        public float totalDuration = 52.1f;
 
         private bool reactionsTriggered;
         private bool act4Activated;
@@ -99,8 +99,32 @@ namespace MiniProject.Cutscene
         private const float Act2BEnd = 28.5f;
         private const float Act3End = 37.5f;
 
+        private bool cutsceneFinished;
+        private static bool s_returnToInfiniteStairsForStory;
+        private static string s_returnSceneName = "InfiniteStairsScene";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticFlags()
+        {
+            s_returnToInfiniteStairsForStory = false;
+            s_returnSceneName = "InfiniteStairsScene";
+        }
+
+        /// <summary>
+        /// Configure Ending_OldKing_Cutscene to return to InfiniteStairsScene and show the Old King story text once finished.
+        /// </summary>
+        public static void SetReturnToInfiniteStairsForStory(bool enabled, string sceneName = "InfiniteStairsScene")
+        {
+            s_returnToInfiniteStairsForStory = enabled;
+            if (!string.IsNullOrEmpty(sceneName))
+                s_returnSceneName = sceneName;
+        }
+
         private void Start()
         {
+            // Clear any DontDestroyOnLoad Screen_Fade_Overlay left at alpha=1 from the previous scene transition!
+            ClearForeignPersistentFadeOverlays();
+
             if (mainCamera == null)
                 mainCamera = Camera.main;
             if (directionalLight != null)
@@ -111,6 +135,7 @@ namespace MiniProject.Cutscene
             reactionsTriggered = false;
             act4Activated = false;
             act4PounceStarted = false;
+            cutsceneFinished = false;
             lastMorphStage = -1;
 
             if (thoughtBubbleRoot != null)
@@ -131,23 +156,57 @@ namespace MiniProject.Cutscene
 
         private void Update()
         {
+            if (cutsceneFinished) return;
+
             if (WasEscapePressed())
             {
-                if (currentTime < totalDuration - 0.05f)
-                {
-                    currentTime = totalDuration;
-                    EvaluateAtTime(currentTime);
-                }
-                else
-                {
-                    UnityEngine.SceneManagement.SceneManager.LoadScene("TitleScene");
-                }
+                FinishCutscene();
                 return;
             }
 
             if (!autoPlay) return;
             currentTime = Mathf.Min(totalDuration, currentTime + Time.deltaTime);
             EvaluateAtTime(currentTime);
+
+            if (currentTime >= totalDuration - 0.02f)
+            {
+                FinishCutscene();
+            }
+        }
+
+        private void ClearForeignPersistentFadeOverlays()
+        {
+            // Destroy any DontDestroyOnLoad Screen_Fade_Overlay (e.g. from PerspectivePortalPuzzle / GameFlowManager)
+            // so it never blocks Ending_OldKing_Cutscene with a solid black screen!
+            Canvas[] allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allCanvases.Length; i++)
+            {
+                Canvas c = allCanvases[i];
+                if (c == null) continue;
+                if (c.gameObject.name == "Screen_Fade_Overlay" &&
+                    (fadeOverlay == null || c.gameObject != fadeOverlay.gameObject))
+                {
+                    Destroy(c.gameObject);
+                }
+            }
+        }
+
+        private void FinishCutscene()
+        {
+            if (cutsceneFinished) return;
+            cutsceneFinished = true;
+
+            if (s_returnToInfiniteStairsForStory)
+            {
+                s_returnToInfiniteStairsForStory = false;
+                string target = string.IsNullOrEmpty(s_returnSceneName) ? "InfiniteStairsScene" : s_returnSceneName;
+                MiniProject.GameFlow.GameFlowManager.MarkOldKingStoryPendingAfterCutscene();
+                UnityEngine.SceneManagement.SceneManager.LoadScene(target);
+            }
+            else
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene("TitleScene");
+            }
         }
 
         private static bool WasEscapePressed()
@@ -544,10 +603,10 @@ namespace MiniProject.Cutscene
         }
 
         // =====================================================================
-        // ACT 4 (37.5s - 63.5s, local t = 0..26s): Widely Separated Dusk Tragedy Zones!
-        //   4A (0.0..6.0s):   撞石頭 (Rock-Banging despair at SW Boulder Zone)
-        //   4B (6.0..12.0s):  沮喪 (Hollow-Eyed despair at NW Clearing Zone, 36m away)
-        //   4C (12.0..26.0s): 發瘋追咬 -> 撲上去攻擊＋被攻擊兔四腳朝天掙扎 (SE Clearing Zone, 42-57m away!)
+        // ACT 4 (37.5s - 52.1s, local t = 0..14.6s): Tight, Punchy Separated Dusk Tragedy Zones!
+        //   4A (0.0..4.4s):  撞石頭 (Single despairing rabbit slamming head into boulder at SW Zone)
+        //   4B (4.4..8.2s):  沮喪 (Brief somber hollow-eyed despair at NW Zone, 61m away)
+        //   4C (8.2..14.6s): 追逐並撲倒攻擊 (Chase -> Pounce on Top -> Brief Belly-Up Struggle -> Fade Out, no separate chase shot!)
         // =====================================================================
         private void UpdateAct4DespairAndMadness(float t)
         {
@@ -566,7 +625,7 @@ namespace MiniProject.Cutscene
                 {
                     foreach (var a in act4Actors)
                     {
-                        if (a != null)
+                        if (a != null && a.gameObject.activeInHierarchy)
                             a.SetMode(a.mode, resetTimer: true);
                     }
                 }
@@ -580,24 +639,24 @@ namespace MiniProject.Cutscene
             if (courtyardWarmKeyLight != null)
                 courtyardWarmKeyLight.intensity = 2.2f;
 
-            // Smooth dark dip transitions between the 3 distant locations (4A -> 4B at 6.0s, 4B -> 4C at 12.0s) & final fade out
+            // Smooth dark dip transitions between 4A -> 4B (4.4s), 4B -> 4C (8.2s), and final fade out (13.4..14.6s)
             if (fadeOverlay != null && fadeImage != null)
             {
                 fadeImage.color = Color.black;
                 float a = 0f;
-                if (t < 0.55f)
-                    a = 1f - SmoothStep(t / 0.55f);
-                else if (t >= 5.65f && t < 6.35f)
-                    a = t < 6.0f ? SmoothStep((t - 5.65f) / 0.35f) : (1f - SmoothStep((t - 6.0f) / 0.35f));
-                else if (t >= 11.65f && t < 12.35f)
-                    a = t < 12.0f ? SmoothStep((t - 11.65f) / 0.35f) : (1f - SmoothStep((t - 12.0f) / 0.35f));
-                else if (t > 24.4f)
-                    a = SmoothStep((t - 24.4f) / 1.4f);
+                if (t < 0.45f)
+                    a = 1f - SmoothStep(t / 0.45f);
+                else if (t >= 4.10f && t < 4.70f)
+                    a = t < 4.40f ? SmoothStep((t - 4.10f) / 0.30f) : (1f - SmoothStep((t - 4.40f) / 0.30f));
+                else if (t >= 7.90f && t < 8.50f)
+                    a = t < 8.20f ? SmoothStep((t - 7.90f) / 0.30f) : (1f - SmoothStep((t - 8.20f) / 0.30f));
+                else if (t > 13.45f)
+                    a = SmoothStep((t - 13.45f) / 1.05f);
                 fadeOverlay.alpha = a;
             }
 
-            // Start the Chase -> Pounce -> Belly-Up Struggle timer right when Shot 4C begins (t = 12.0s)!
-            if (t >= 12.0f && !act4PounceStarted)
+            // Start the Chase -> Pounce -> Belly-Up Struggle timer right when Shot 4C begins (t = 8.2s)!
+            if (t >= 8.2f && !act4PounceStarted)
             {
                 act4PounceStarted = true;
                 if (pounceAttacker != null)
@@ -608,34 +667,34 @@ namespace MiniProject.Cutscene
 
             if (mainCamera == null) return;
 
-            if (t < 6.0f && act4CamWallBangStart != null && act4CamWallBangClose != null)
+            if (t < 4.4f && act4CamWallBangStart != null && act4CamWallBangClose != null)
             {
-                // Shot 4A: 撞石頭 — Despairing rabbits slamming heads into boulders at SW clearing!
-                float u = SmoothStep(t / 6.0f);
+                // Shot 4A (4.4s): 撞石頭 — Single despairing rabbit slamming head into boulder at SW clearing!
+                float u = SmoothStep(t / 4.4f);
                 mainCamera.transform.position = Vector3.Lerp(act4CamWallBangStart.position, act4CamWallBangClose.position, u);
                 mainCamera.transform.rotation = Quaternion.Slerp(act4CamWallBangStart.rotation, act4CamWallBangClose.rotation, u);
                 mainCamera.fieldOfView = Mathf.Lerp(42f, 34f, u);
             }
-            else if (t < 12.0f && act4CamHollowStart != null && act4CamHollowClose != null)
+            else if (t < 8.2f && act4CamHollowStart != null && act4CamHollowClose != null)
             {
-                // Shot 4B: 沮喪 — Hollow-eyed lying & aimlessly trudging rabbits at NW clearing (36m away)!
-                float u = SmoothStep((t - 6.0f) / 6.0f);
+                // Shot 4B (3.8s): 沮喪 — Brief, impactful hollow-eyed despair at NW clearing!
+                float u = SmoothStep((t - 4.4f) / 3.8f);
                 mainCamera.transform.position = Vector3.Lerp(act4CamHollowStart.position, act4CamHollowClose.position, u);
                 mainCamera.transform.rotation = Quaternion.Slerp(act4CamHollowStart.rotation, act4CamHollowClose.rotation, u);
-                mainCamera.fieldOfView = Mathf.Lerp(40f, 32f, u);
+                mainCamera.fieldOfView = Mathf.Lerp(40f, 33f, u);
             }
-            else if (t < 20.5f && act4CamMadBiteStart != null && act4CamMadBiteClose != null)
+            else if (act4CamMadBiteStart != null && act4CamMadBiteClose != null)
             {
-                // Shot 4C-1: 發瘋追咬 + 撲上去攻擊 & 被攻擊兔四腳朝天掙扎!
-                // Follows the chase across the SE clearing, then pushes smoothly onto the pounce & belly-up struggle!
-                float u = SmoothStep((t - 12.0f) / 5.5f);
+                // Shot 4C (6.4s): 追逐並撲倒攻擊 — Follows the chase, then pushes in for the pounce & brief belly-up struggle!
+                float localC = t - 8.2f;
+                float u = SmoothStep(localC / 4.0f);
                 mainCamera.transform.position = Vector3.Lerp(act4CamMadBiteStart.position, act4CamMadBiteClose.position, u);
                 if (pounceAttacker != null && strugglingVictim != null)
                 {
                     Vector3 focusPt = Vector3.Lerp(
                         (pounceAttacker.transform.position + strugglingVictim.transform.position) * 0.5f + Vector3.up * 0.30f,
-                        strugglingVictim.pounceTargetPos + Vector3.up * 0.32f,
-                        SmoothStep((t - 14.5f) / 2.2f));
+                        strugglingVictim.pounceTargetPos + Vector3.up * 0.34f,
+                        SmoothStep((localC - 1.9f) / 1.4f));
                     mainCamera.transform.LookAt(focusPt, Vector3.up);
                 }
                 else
@@ -643,14 +702,6 @@ namespace MiniProject.Cutscene
                     mainCamera.transform.rotation = Quaternion.Slerp(act4CamMadBiteStart.rotation, act4CamMadBiteClose.rotation, u);
                 }
                 mainCamera.fieldOfView = Mathf.Lerp(44f, 33f, u);
-            }
-            else if (act4CamChaosStart != null && act4CamChaosPan != null)
-            {
-                // Shot 4C-2: Wider dusk reveal framing the on-top pounce struggle + distant frenzied chases across the clearing!
-                float u = SmoothStep((t - 20.5f) / 5.0f);
-                mainCamera.transform.position = Vector3.Lerp(act4CamChaosStart.position, act4CamChaosPan.position, u);
-                mainCamera.transform.rotation = Quaternion.Slerp(act4CamChaosStart.rotation, act4CamChaosPan.rotation, u);
-                mainCamera.fieldOfView = Mathf.Lerp(44f, 48f, u);
             }
         }
 

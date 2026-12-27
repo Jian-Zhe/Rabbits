@@ -218,7 +218,7 @@ namespace MiniProject.EditorTools
                 "Assets/Scenes/Level1_Main.unity",
                 "Assets/Scenes/BossArena.unity",
                 "Assets/Scenes/RabbitKingdom_Night.unity",
-                "Assets/Scenes/SampleScene.unity",
+                "Assets/Scenes/BrokenPortalScene.unity",
                 "Assets/Scenes/InfiniteStairsScene.unity",
                 "Assets/Scenes/AltarSanctuary.unity"
             };

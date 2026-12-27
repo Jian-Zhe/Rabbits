@@ -11,7 +11,7 @@ namespace MiniProject.EditorTools
     /// <summary>
     /// Finalizes the merged project:
     ///   1. Replaces chiikawa with the patterned Hero Rabbit (+ Idle/Walk/Sprint/Jump bridge) in Level1_Main & BossArena
-    ///   2. Adds a glowing Exit Portal in BossArena leading seamlessly into SampleScene (Broken Portal)
+    ///   2. Adds a glowing Exit Portal in BossArena leading seamlessly into BrokenPortalScene (Broken Portal)
     ///   3. Builds the standalone nighttime Rabbit Kingdom scene (Assets/Scenes/RabbitKingdom_Night.unity)
     ///      based on POLYART_Ancient Village Night with playable Hero Rabbit + 18 lively roadside Rabbit NPCs + Old King
     ///   4. Updates EditorBuildSettings with all scenes in order.
@@ -20,7 +20,7 @@ namespace MiniProject.EditorTools
     {
         private const string Level1ScenePath = "Assets/Scenes/Level1_Main.unity";
         private const string BossArenaScenePath = "Assets/Scenes/BossArena.unity";
-        private const string BrokenPortalScenePath = "Assets/Scenes/SampleScene.unity";
+        private const string BrokenPortalScenePath = "Assets/Scenes/BrokenPortalScene.unity";
         private const string InfiniteStairsScenePath = "Assets/Scenes/InfiniteStairsScene.unity";
         private const string EndingCutsceneScenePath = "Assets/Scenes/Ending_OldKing_Cutscene.unity";
         private const string RabbitKingdomScenePath = "Assets/Scenes/RabbitKingdom_Night.unity";
@@ -54,10 +54,10 @@ namespace MiniProject.EditorTools
             }
 
             // 1. Upgrade Level1_Main.unity with Hero Rabbit
-            UpgradeLevel1Scene(Level1ScenePath, heroPrefab, heroMat, heroCtrl, addExitPortalToSampleScene: false);
+            UpgradeLevel1Scene(Level1ScenePath, heroPrefab, heroMat, heroCtrl, addExitPortalToBrokenPortalScene: false);
 
-            // 2. Upgrade BossArena.unity with Hero Rabbit + Exit Portal -> SampleScene
-            UpgradeLevel1Scene(BossArenaScenePath, heroPrefab, heroMat, heroCtrl, addExitPortalToSampleScene: true);
+            // 2. Upgrade BossArena.unity with Hero Rabbit + Exit Portal -> BrokenPortalScene
+            UpgradeLevel1Scene(BossArenaScenePath, heroPrefab, heroMat, heroCtrl, addExitPortalToBrokenPortalScene: true);
 
             // 3. Build standalone nighttime Rabbit Kingdom scene
             BuildRabbitKingdomNightScene(heroPrefab, heroMat, heroCtrl);
@@ -74,7 +74,7 @@ namespace MiniProject.EditorTools
             GameObject heroPrefab,
             Material heroMat,
             RuntimeAnimatorController heroCtrl,
-            bool addExitPortalToSampleScene)
+            bool addExitPortalToBrokenPortalScene)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
 
@@ -126,8 +126,8 @@ namespace MiniProject.EditorTools
                 Debug.LogWarning($"[MergeAndRabbitKingdomBuilder] No PlayerCubeMovement found in {scenePath}.");
             }
 
-            // In BossArena, ensure there is a glowing Exit Portal leading cleanly to SampleScene (Broken Portal)!
-            if (addExitPortalToSampleScene)
+            // In BossArena, ensure there is a glowing Exit Portal leading cleanly to BrokenPortalScene (Broken Portal)!
+            if (addExitPortalToBrokenPortalScene)
             {
                 GameObject existingExit = GameObject.Find("BossArena_ExitPortal_To_BrokenPortal");
                 if (existingExit != null)
@@ -163,7 +163,7 @@ namespace MiniProject.EditorTools
                 var modeProp = so.FindProperty("portalMode");
                 var sceneProp = so.FindProperty("targetSceneName");
                 if (modeProp != null) modeProp.enumValueIndex = (int)GamePortal.PortalMode.LoadScene;
-                if (sceneProp != null) sceneProp.stringValue = "SampleScene";
+                if (sceneProp != null) sceneProp.stringValue = "BrokenPortalScene";
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(gp);
 
@@ -177,7 +177,7 @@ namespace MiniProject.EditorTools
                 l.intensity = 12f;
                 l.range = 16f;
 
-                Debug.Log($"[MergeAndRabbitKingdomBuilder] Added BossArena_ExitPortal_To_BrokenPortal at {portalPos} -> SampleScene.");
+                Debug.Log($"[MergeAndRabbitKingdomBuilder] Added BossArena_ExitPortal_To_BrokenPortal at {portalPos} -> BrokenPortalScene.");
             }
 
             EditorSceneManager.MarkSceneDirty(scene);

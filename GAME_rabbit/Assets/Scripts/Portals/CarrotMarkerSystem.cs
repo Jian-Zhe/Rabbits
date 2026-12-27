@@ -14,7 +14,7 @@ namespace MiniProject.Portals
 {
     /// <summary>
     /// Active Carrot Breadcrumb & Level 2-2 Closed-Loop Puzzle System:
-    /// - Level 2-1 (SampleScene): 15 carrots to mark explored foggy platforms (shown on Minimap).
+    /// - Level 2-1 (BrokenPortalScene): 15 carrots to mark explored foggy platforms (shown on Minimap).
     /// - Level 2-2 (InfiniteStairsScene): 10 carrots (calibrated at 0.98m spacing to wrap ONLY the ~10.6-11.6m inner stair ring),
     ///   seamlessly synced across PenroseStairTeleporter warps & mirrored across upper/lower stair flights.
     ///   Closing the inner ring triggers golden Fresnel outline glow on all loop carrots, inspiration.wav, and gaze/click interaction!
@@ -174,7 +174,7 @@ namespace MiniProject.Portals
         private static void TryEnsureOnActiveScene()
         {
             string sname = SceneManager.GetActiveScene().name;
-            if (sname != "SampleScene" && sname != "InfiniteStairsScene")
+            if (sname != "BrokenPortalScene" && sname != "InfiniteStairsScene")
                 return;
 
             CarrotMarkerSystem existing = FindAnyObjectByType<CarrotMarkerSystem>();

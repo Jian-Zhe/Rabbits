@@ -8,7 +8,7 @@ namespace MiniProject.Audio
     /// Loops a level BGM clip cleanly with atmospheric Music Reverb, and supports
     /// smooth equal-power crossfade into a one-shot musical track (e.g., inspiration.wav
     /// when the footprint loop closes in Level 2-2).
-    /// - When loopGapSeconds <= 0: seamless standard AudioSource loop (level2-1 in SampleScene).
+    /// - When loopGapSeconds <= 0: seamless standard AudioSource loop (level2-1 in BrokenPortalScene).
     /// - When loopGapSeconds > 0: plays once, fades out smoothly, waits loopGapSeconds of silence,
     ///   then fades in the next repetition (level2-2 in InfiniteStairsScene).
     /// </summary>
@@ -46,6 +46,66 @@ namespace MiniProject.Audio
         private Coroutine gapLoopRoutine;
         private Coroutine transitionRoutine;
         private bool hasPlayedOneShotTransition = false;
+        private bool isPersistedForCutscene = false;
+
+        private static LevelBgmPlayer s_persistedInstance;
+        private static string s_persistedReturnScene;
+        private static string s_persistedCutsceneScene;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            s_persistedInstance = null;
+            s_persistedReturnScene = null;
+            s_persistedCutsceneScene = null;
+        }
+
+        /// <summary>
+        /// Keeps this currently playing LevelBgmPlayer alive across a cutscene round-trip
+        /// (e.g. InfiniteStairsScene -> Ending_OldKing_Cutscene -> InfiniteStairsScene)
+        /// with zero music interruption, and auto-destroys it once leaving to any other scene.
+        /// </summary>
+        public void PersistAcrossCutscene(string cutsceneSceneName, string returnSceneName)
+        {
+            if (s_persistedInstance != null && s_persistedInstance != this)
+            {
+                s_persistedInstance.ReleasePersistenceAndDestroy();
+            }
+
+            s_persistedInstance = this;
+            s_persistedCutsceneScene = cutsceneSceneName;
+            s_persistedReturnScene = returnSceneName;
+            isPersistedForCutscene = true;
+
+            transform.SetParent(null, true);
+            DontDestroyOnLoad(gameObject);
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= HandleSceneLoadedForPersistence;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += HandleSceneLoadedForPersistence;
+        }
+
+        private void ReleasePersistenceAndDestroy()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= HandleSceneLoadedForPersistence;
+            isPersistedForCutscene = false;
+            if (s_persistedInstance == this)
+                s_persistedInstance = null;
+            Destroy(gameObject);
+        }
+
+        private void HandleSceneLoadedForPersistence(
+            UnityEngine.SceneManagement.Scene scene,
+            UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            if (!isPersistedForCutscene) return;
+            bool isAllowed =
+                (!string.IsNullOrEmpty(s_persistedCutsceneScene) && scene.name == s_persistedCutsceneScene) ||
+                (!string.IsNullOrEmpty(s_persistedReturnScene) && scene.name == s_persistedReturnScene);
+
+            if (!isAllowed)
+            {
+                ReleasePersistenceAndDestroy();
+            }
+        }
 
         public bool HasPlayedOneShotTransition => hasPlayedOneShotTransition;
         private float EffectiveVolume => Mathf.Clamp01(volume * (GameProgressState.WorldBgmVolume01 / 0.65f));
@@ -80,7 +140,22 @@ namespace MiniProject.Audio
 
         private void Awake()
         {
+            if (s_persistedInstance != null && s_persistedInstance != this)
+            {
+                // A persisted BGM player from before the cutscene is already playing seamlessly; remove duplicate.
+                Destroy(gameObject);
+                return;
+            }
             EnsureChannels();
+        }
+
+        private void OnDestroy()
+        {
+            if (isPersistedForCutscene)
+            {
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded -= HandleSceneLoadedForPersistence;
+                if (s_persistedInstance == this) s_persistedInstance = null;
+            }
         }
 
         private void Start()
