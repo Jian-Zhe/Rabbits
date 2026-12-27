@@ -8,6 +8,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 #endif
+using MiniProject.Cutscene;
 using MiniProject.GameFlow;
 using MiniProject.Player;
 using MiniProject.UI;
@@ -73,6 +74,7 @@ namespace MiniProject.Village
         private Text npcReplyTxt;
         private Text closeBtnLabel;
         private bool isPlayingOpeningSequence;
+        private bool isPlayingIntroCutscene;
         private bool openingStepAdvanceRequested;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -132,6 +134,8 @@ namespace MiniProject.Village
 
             if (IsDialogueOpen)
             {
+                if (isPlayingIntroCutscene)
+                    return;
                 if (Time.unscaledTime >= openCooldownUntil && WasCloseDialoguePressed())
                 {
                     CloseDialogue();
@@ -462,6 +466,11 @@ namespace MiniProject.Village
             Cursor.visible = true;
 
             bool isBeforeLevel2 = GameProgressState.TailSetToShort;
+            if (isBeforeLevel2 && familyNpcs.Count > 0 && playerController != null)
+            {
+                yield return StartCoroutine(PlayRound2TailAndConfusedIntroRoutine(familyNpcs[0]));
+            }
+
             string[] questions = isBeforeLevel2
                 ? StoryContentData.FamilySickPreLevel2Questions
                 : StoryContentData.FamilySickPreLevel1Questions;
@@ -543,6 +552,202 @@ namespace MiniProject.Village
                 playerController.InputLocked = false;
                 playerController.SetCursorLocked(true);
             }
+        }
+
+        private IEnumerator PlayRound2TailAndConfusedIntroRoutine(VillageRabbitNpc focusFamily)
+        {
+            if (focusFamily == null || playerController == null) yield break;
+
+            Camera mainCam = Camera.main;
+            if (mainCam == null) yield break;
+
+            isPlayingIntroCutscene = true;
+            if (dialoguePanel != null) dialoguePanel.SetActive(false);
+            if (promptObj != null) promptObj.SetActive(false);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            GameObject camObj = new GameObject("Round2_Opening_CutsceneCam");
+            Camera cutCam = camObj.AddComponent<Camera>();
+            cutCam.clearFlags = mainCam.clearFlags;
+            cutCam.backgroundColor = mainCam.backgroundColor;
+            cutCam.cullingMask = mainCam.cullingMask;
+            cutCam.nearClipPlane = 0.05f;
+            cutCam.farClipPlane = mainCam.farClipPlane;
+            cutCam.depth = mainCam.depth + 5f;
+            cutCam.fieldOfView = 34f;
+            bool prevMainEnabled = mainCam.enabled;
+            mainCam.enabled = false;
+
+            GameObject standIn = null;
+            Transform hiddenPlayerVisual = null;
+            bool prevVisualActive = true;
+            bool skipped = false;
+
+            // --- Shot 1 (~2.8s): Close-up on the sick family rabbit's long tail ---
+            Transform tailBone = FindChildByExactName(focusFamily.transform, "Tail1_M_09");
+            if (tailBone == null) tailBone = FindChildByExactName(focusFamily.transform, "Tail0_M_08");
+            if (tailBone == null) tailBone = FindChildByExactName(focusFamily.transform, "Tail2_M_010");
+
+            Vector3 famFwd = focusFamily.transform.forward;
+            famFwd.y = 0f;
+            if (famFwd.sqrMagnitude < 0.0001f) famFwd = Vector3.forward;
+            famFwd.Normalize();
+            Vector3 famRight = Vector3.Cross(Vector3.up, famFwd).normalized;
+            Vector3 startDir = (-famFwd * 0.65f + famRight * 0.35f + Vector3.up * 1.4f).normalized;
+            Vector3 endDir = (-famFwd * 0.70f + famRight * 0.32f + Vector3.up * 0.65f).normalized;
+
+            const float shot1Dur = 2.8f;
+            float elapsed = 0f;
+            while (elapsed < shot1Dur)
+            {
+                if (WasEscapePressed())
+                {
+                    skipped = true;
+                    break;
+                }
+
+                float u = Mathf.Clamp01(elapsed / shot1Dur);
+                float smooth = u * u * (3f - 2f * u);
+                Vector3 camOffset = Vector3.Lerp(startDir * 1.55f, endDir * 5.0f, smooth);
+                Vector3 tailPos = tailBone != null
+                    ? tailBone.position
+                    : (focusFamily.transform.position - famFwd * 0.34f + Vector3.up * 0.16f);
+
+                cutCam.fieldOfView = Mathf.Lerp(38f, 30f, smooth);
+                cutCam.transform.position = tailPos + camOffset;
+                Vector3 lookDir = tailPos - cutCam.transform.position;
+                if (lookDir.sqrMagnitude > 0.0001f)
+                    cutCam.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            // --- Shot 2 (~2.8s): Close-up on the protagonist's confused expression ---
+            if (!skipped && playerController != null)
+            {
+                Vector3 toFam = focusFamily.transform.position - playerController.transform.position;
+                toFam.y = 0f;
+                if (toFam.sqrMagnitude > 0.001f)
+                {
+                    float yawToFam = Mathf.Atan2(toFam.x, toFam.z) * Mathf.Rad2Deg;
+                    playerController.SetLookAngles(yawToFam, 4f);
+                }
+
+                // Locate player visual to replace cleanly with HeroRabbit_Expressions stand-in
+                hiddenPlayerVisual = FindChildByExactName(playerController.transform, "HeroRabbit_Visual");
+                if (hiddenPlayerVisual == null)
+                {
+                    HeroRabbitTailMorphController morph = playerController.GetComponentInChildren<HeroRabbitTailMorphController>(true);
+                    if (morph != null) hiddenPlayerVisual = morph.transform;
+                }
+
+                GameObject exprPrefab = null;
+                RabbitKingdomFlowController flowCtrl = FindAnyObjectByType<RabbitKingdomFlowController>();
+                if (flowCtrl != null && flowCtrl.HeroExpressionsPrefab != null)
+                    exprPrefab = flowCtrl.HeroExpressionsPrefab;
+#if UNITY_EDITOR
+                if (exprPrefab == null)
+                    exprPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CutsceneAssets/Prefabs/HeroRabbit_Expressions.prefab");
+#endif
+
+                Vector3 heroPos = hiddenPlayerVisual != null ? hiddenPlayerVisual.position : playerController.transform.position;
+                Vector3 heroScale = hiddenPlayerVisual != null ? hiddenPlayerVisual.lossyScale : Vector3.one;
+                Quaternion heroRot = Quaternion.Euler(0f, playerController.CurrentYaw, 0f);
+
+                HeroRabbitExpressionController exprCtrl = null;
+                if (exprPrefab != null)
+                {
+                    if (hiddenPlayerVisual != null)
+                    {
+                        prevVisualActive = hiddenPlayerVisual.gameObject.activeSelf;
+                        hiddenPlayerVisual.gameObject.SetActive(false);
+                    }
+
+                    standIn = Instantiate(exprPrefab, heroPos, heroRot);
+                    standIn.name = "Round2_Hero_ConfusedStandIn";
+                    standIn.transform.localScale = heroScale;
+                    Animator anim = standIn.GetComponentInChildren<Animator>(true);
+                    if (anim != null) anim.applyRootMotion = false;
+
+                    exprCtrl = standIn.GetComponentInChildren<HeroRabbitExpressionController>(true);
+                    if (exprCtrl != null)
+                    {
+                        exprCtrl.SetShortTail(false);
+                        exprCtrl.SetExpression(HeroExpression.Neutral, 0f, immediate: true);
+                    }
+                }
+
+                Vector3 heroFwd = heroRot * Vector3.forward;
+                Vector3 heroRight = heroRot * Vector3.right;
+                Vector3 heroFace = heroPos + Vector3.up * 0.44f;
+                Vector3 camStart = heroPos + heroFwd * 0.92f + heroRight * 0.24f + Vector3.up * 0.52f;
+                Vector3 camEnd = heroPos + heroFwd * 0.72f + heroRight * 0.18f + Vector3.up * 0.49f;
+
+                const float shot2Dur = 2.8f;
+                elapsed = 0f;
+                bool confusedTriggered = false;
+                while (elapsed < shot2Dur)
+                {
+                    if (WasEscapePressed())
+                    {
+                        skipped = true;
+                        break;
+                    }
+
+                    if (!confusedTriggered && elapsed >= 0.35f && exprCtrl != null)
+                    {
+                        confusedTriggered = true;
+                        exprCtrl.SetExpression(HeroExpression.Confused, 100f);
+                    }
+
+                    float u = Mathf.Clamp01(elapsed / shot2Dur);
+                    float smooth = u * u * (3f - 2f * u);
+                    cutCam.fieldOfView = 32f;
+                    cutCam.transform.position = Vector3.Lerp(camStart, camEnd, smooth);
+                    Vector3 lookDir = heroFace - cutCam.transform.position;
+                    if (lookDir.sqrMagnitude > 0.0001f)
+                        cutCam.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+
+                    elapsed += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
+
+            // Cleanup always runs (even on Esc skip)
+            if (standIn != null) Destroy(standIn);
+            if (hiddenPlayerVisual != null) hiddenPlayerVisual.gameObject.SetActive(prevVisualActive);
+            if (cutCam != null) Destroy(cutCam.gameObject);
+            if (mainCam != null) mainCam.enabled = prevMainEnabled;
+
+            isPlayingIntroCutscene = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (skipped)
+                yield return null;
+        }
+
+        private static Transform FindChildByExactName(Transform root, string targetName)
+        {
+            if (root == null) return null;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].name == targetName)
+                    return all[i];
+            }
+            return null;
+        }
+
+        private static bool WasEscapePressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                return true;
+#endif
+            return Input.GetKeyDown(KeyCode.Escape);
         }
 
         private void BuildUI()

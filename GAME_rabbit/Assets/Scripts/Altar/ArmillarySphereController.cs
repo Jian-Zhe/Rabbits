@@ -72,6 +72,7 @@ namespace MiniProject.Altar
         [SerializeField] private ArchwayExitTrigger archwayExitTrigger;
         [Range(0.15f, 0.85f)] [SerializeField] private float act1TailShortenedThreshold = 0.50f;
         [SerializeField] private AudioClip openGateSfxClip;
+        [Range(0f, 1f)] [SerializeField] private float openGateSfxVolume = 0.28f;
         [SerializeField] private float gateOpenTriggerDegrees = 26f;
         [SerializeField] private float gateRiseDistance = 4.35f;
         [SerializeField] private float gateRiseDuration = 2.6f;
@@ -2056,7 +2057,7 @@ namespace MiniProject.Altar
                 src.spatialBlend = 0.25f;
                 src.minDistance = 8f;
                 src.maxDistance = 50f;
-                src.volume = 1.0f;
+                src.volume = openGateSfxVolume;
                 src.Play();
                 Destroy(sfxObj, openGateSfxClip.length + 0.5f);
             }

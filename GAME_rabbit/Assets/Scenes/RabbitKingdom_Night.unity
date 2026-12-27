@@ -25086,6 +25086,7 @@ MonoBehaviour:
   smallIslandSpawnAnchor: {fileID: 591111243}
   centralIslandSpawnAnchor: {fileID: 1950796258}
   centralPortal: {fileID: 1366019769}
+  heroExpressionsPrefab: {fileID: 5965615749047926460, guid: 3fc136446e134254c805a5dbfa977814, type: 3}
 --- !u!4 &1053877859
 Transform:
   m_ObjectHideFlags: 0
