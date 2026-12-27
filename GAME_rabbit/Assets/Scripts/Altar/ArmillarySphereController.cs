@@ -162,6 +162,7 @@ namespace MiniProject.Altar
         private Vector3 gateSlabClosedPos;
         private BoxCollider archwayIncompleteBackWallCollider;
         private GameObject archwayRuntimeExtrasRoot;
+        private GameObject archwayBlackCosmosGroup;
         private ParticleSystem archwayStarDustSecondary;
         private Texture2D generatedStarParticleTex;
         private bool isLooseRingEligible;
@@ -803,6 +804,8 @@ namespace MiniProject.Altar
 
             if (archwayOpenFrameGroup != null)
             {
+                // Act 1 needs Wall_S_ArchOpen_Left & Wall_S_ArchOpen_Right (stone side walls around the archway) active!
+                // EnsureArchwayStarryVoidVisuals() hides the old bright corridor children while preserving the stone side walls.
                 archwayOpenFrameGroup.SetActive(isAct1FromLevel1);
             }
 
@@ -822,7 +825,7 @@ namespace MiniProject.Altar
             if (archwayVoidParticles != null)
             {
                 archwayVoidParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                archwayVoidParticles.gameObject.SetActive(isAct1FromLevel1);
+                archwayVoidParticles.gameObject.SetActive(false);
             }
 
             if (act2RuneStoneObject == null)
@@ -944,31 +947,38 @@ namespace MiniProject.Altar
             if (pureBlackMat.HasProperty("_Color")) pureBlackMat.SetColor("_Color", Color.black);
             if (pureBlackMat.HasProperty("_Cull")) pureBlackMat.SetFloat("_Cull", 0f); // Double-sided pure black
 
-            // Build a seamless pure-black cosmic tunnel behind the doorway (z = -12.15 .. -24.30)
-            // for BOTH Act 1 and Act 2 so stepping through the wall is always cleanly pitch-black!
-            if (archwayRuntimeExtrasRoot.transform.Find("Archway_BlackCosmos_Curtain") == null)
+            // Build a seamless pure-black cosmic tunnel strictly INSIDE the archway opening (z = -12.22 .. -24.22, x = ±1.26, y = 0.01..3.88)
+            // so ZERO black ever leaks outside the archway frame or onto the closed doorway!
+            if (archwayBlackCosmosGroup == null)
             {
-                CreatePureBlackQuad("Archway_BlackCosmos_Curtain", new Vector3(0f, 2.25f, -24.20f), Quaternion.Euler(0f, 180f, 0f), new Vector3(5.2f, 5.2f, 1f), pureBlackMat);
-                CreatePureBlackQuad("Archway_BlackCosmos_WallL", new Vector3(-1.38f, 2.25f, -18.20f), Quaternion.Euler(0f, -90f, 0f), new Vector3(12.4f, 5.2f, 1f), pureBlackMat);
-                CreatePureBlackQuad("Archway_BlackCosmos_WallR", new Vector3(1.38f, 2.25f, -18.20f), Quaternion.Euler(0f, 90f, 0f), new Vector3(12.4f, 5.2f, 1f), pureBlackMat);
-                CreatePureBlackQuad("Archway_BlackCosmos_Ceil", new Vector3(0f, 4.35f, -18.20f), Quaternion.Euler(-90f, 0f, 0f), new Vector3(4.6f, 12.4f, 1f), pureBlackMat);
-                CreatePureBlackQuad("Archway_BlackCosmos_Floor", new Vector3(0f, 0.01f, -18.20f), Quaternion.Euler(90f, 0f, 0f), new Vector3(4.6f, 12.4f, 1f), pureBlackMat);
+                archwayBlackCosmosGroup = new GameObject("Archway_BlackCosmos_Group");
+                archwayBlackCosmosGroup.transform.SetParent(archwayRuntimeExtrasRoot.transform, false);
+                CreatePureBlackQuad("Archway_BlackCosmos_Curtain", new Vector3(0f, 1.95f, -24.20f), Quaternion.Euler(0f, 180f, 0f), new Vector3(2.80f, 4.10f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_WallL", new Vector3(-1.26f, 1.95f, -18.22f), Quaternion.Euler(0f, -90f, 0f), new Vector3(12.00f, 4.10f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_WallR", new Vector3(1.26f, 1.95f, -18.22f), Quaternion.Euler(0f, 90f, 0f), new Vector3(12.00f, 4.10f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_Ceil", new Vector3(0f, 3.88f, -18.22f), Quaternion.Euler(-90f, 0f, 0f), new Vector3(2.80f, 12.00f, 1f), pureBlackMat);
+                CreatePureBlackQuad("Archway_BlackCosmos_Floor", new Vector3(0f, 0.01f, -18.22f), Quaternion.Euler(90f, 0f, 0f), new Vector3(2.80f, 12.00f, 1f), pureBlackMat);
             }
+
+            // Act 1 starts with doorway completely covered by stone wall (NO black void until gate opens!);
+            // Act 2 keeps black tunnel strictly hidden behind the solid wall at z = -12.22 for walk-through reveal.
+            archwayBlackCosmosGroup.SetActive(!isAct1FromLevel1 || isAct1GateOpened);
 
             if (!isAct1FromLevel1) return;
 
-            // Turn the entire open archway alcove pitch-black (disable bright exit light & darken corridor panels)
+            // Keep Wall_S_ArchOpen_Left & Wall_S_ArchOpen_Right as original M_Wall stone!
+            // Hide only the old bright corridor / exit-glow pieces inside archwayOpenFrameGroup so they never leak or turn black outside the arch.
             if (archwayOpenFrameGroup != null)
             {
                 foreach (Light lt in archwayOpenFrameGroup.GetComponentsInChildren<Light>(true))
                 {
                     lt.enabled = false;
                 }
-                foreach (MeshRenderer mr in archwayOpenFrameGroup.GetComponentsInChildren<MeshRenderer>(true))
+                foreach (Transform child in archwayOpenFrameGroup.transform)
                 {
-                    mr.sharedMaterial = pureBlackMat;
-                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    mr.receiveShadows = false;
+                    bool isSideStoneWall = child.name.IndexOf("ArchOpen_Left", System.StringComparison.OrdinalIgnoreCase) >= 0
+                                        || child.name.IndexOf("ArchOpen_Right", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    child.gameObject.SetActive(isSideStoneWall);
                 }
             }
 
@@ -1026,7 +1036,8 @@ namespace MiniProject.Altar
             GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             q.name = quadName;
             Destroy(q.GetComponent<Collider>());
-            q.transform.SetParent(archwayRuntimeExtrasRoot.transform, false);
+            Transform parent = archwayBlackCosmosGroup != null ? archwayBlackCosmosGroup.transform : archwayRuntimeExtrasRoot.transform;
+            q.transform.SetParent(parent, false);
             q.transform.position = pos;
             q.transform.rotation = rot;
             q.transform.localScale = scale;
@@ -2060,6 +2071,12 @@ namespace MiniProject.Altar
                 src.volume = openGateSfxVolume;
                 src.Play();
                 Destroy(sfxObj, openGateSfxClip.length + 0.5f);
+            }
+
+            // Reveal the pitch-black cosmic tunnel strictly inside the archway as the stone slab starts rising!
+            if (archwayBlackCosmosGroup != null)
+            {
+                archwayBlackCosmosGroup.SetActive(true);
             }
 
             // Immediately awaken pure-black cosmic starlight particles inside the opening archway!
