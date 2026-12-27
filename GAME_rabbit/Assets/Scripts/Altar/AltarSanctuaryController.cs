@@ -25,7 +25,7 @@ namespace MiniProject.Altar
 
         [Header("Interaction")]
         [SerializeField] private float interactDistance = 5.4f;
-        [SerializeField] private string mainMenuSceneName = "SampleScene";
+        [SerializeField] private string mainMenuSceneName = "BrokenPortalScene";
         [SerializeField] private Light altarAccentLight;
 
         // Shared obsidian-gold design tokens matching Level 2 UI

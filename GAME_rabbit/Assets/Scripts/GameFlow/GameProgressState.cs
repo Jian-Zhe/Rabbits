@@ -69,7 +69,7 @@ namespace MiniProject.GameFlow
                 sceneName != "Level1_Main" &&
                 sceneName != "BossArena" &&
                 sceneName != "AltarSanctuary" &&
-                sceneName != "SampleScene" &&
+                sceneName != "BrokenPortalScene" &&
                 sceneName != "InfiniteStairsScene")
                 return;
 

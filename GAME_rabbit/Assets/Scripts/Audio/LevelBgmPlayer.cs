@@ -8,7 +8,7 @@ namespace MiniProject.Audio
     /// Loops a level BGM clip cleanly with atmospheric Music Reverb, and supports
     /// smooth equal-power crossfade into a one-shot musical track (e.g., inspiration.wav
     /// when the footprint loop closes in Level 2-2).
-    /// - When loopGapSeconds <= 0: seamless standard AudioSource loop (level2-1 in SampleScene).
+    /// - When loopGapSeconds <= 0: seamless standard AudioSource loop (level2-1 in BrokenPortalScene).
     /// - When loopGapSeconds > 0: plays once, fades out smoothly, waits loopGapSeconds of silence,
     ///   then fades in the next repetition (level2-2 in InfiniteStairsScene).
     /// </summary>

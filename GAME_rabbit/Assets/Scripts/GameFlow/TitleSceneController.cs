@@ -116,7 +116,7 @@ namespace MiniProject.GameFlow
                 GameProgressState.ClearLastPlayedScene();
                 GameProgressState.PendingOpeningFamilyDialogue = false;
 
-                if (resumeScene == "SampleScene")
+                if (resumeScene == "BrokenPortalScene")
                 {
                     GameFlowManager.ResumeGameplayDirectlyOnNextSceneLoad();
                 }

@@ -17,13 +17,13 @@ namespace MiniProject.EditorTools
     ///    - Aligns Directional Light straight down (90, 0, 0) for 90-degree lighting invariance
     ///    - Aligns Bot / Top layers to Mid X/Z & exact H_loop spacing, and stacks an extra full lower layer
     ///      (Penrose_Stair_base_lower + 4 torches + 4 rune stones) so descending has zero lighting/depth pop!
-    /// 2. SampleScene (Level 2-1):
+    /// 2. BrokenPortalScene (Level 2-1):
     ///    - Configures Level_Fog_Controller (~1-2 platform visibility) and clears fog gently on Platform_Archipelago_06
     ///    - Provides menu item to attach StealthPlatformTeleporter to any selected platform with one click.
     /// </summary>
     public static class Level2PolishBuilder
     {
-        private const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+        private const string BrokenPortalScenePath = "Assets/Scenes/BrokenPortalScene.unity";
         private const string InfiniteStairsPath = "Assets/Scenes/InfiniteStairsScene.unity";
         private const string TorchFireAudioPath = "Assets/Audio/torch_fire.wav";
         private const string Bgm22Path = "Assets/Audio/level2-2.wav";
@@ -40,7 +40,7 @@ namespace MiniProject.EditorTools
 
             string prevScene = SceneManager.GetActiveScene().path;
             PolishInfiniteStairsScene();
-            PolishSampleSceneFog();
+            PolishBrokenPortalSceneFog();
 
             if (!string.IsNullOrEmpty(prevScene))
             {
@@ -359,9 +359,9 @@ namespace MiniProject.EditorTools
             }
         }
 
-        private static void PolishSampleSceneFog()
+        private static void PolishBrokenPortalSceneFog()
         {
-            Scene scene = EditorSceneManager.OpenScene(SampleScenePath, OpenSceneMode.Single);
+            Scene scene = EditorSceneManager.OpenScene(BrokenPortalScenePath, OpenSceneMode.Single);
 
             // 1. Ensure Level_Fog_Controller exists with ~1-2 platform visibility
             GameObject fogObj = GameObject.Find("Level_Fog_Controller");
@@ -415,8 +415,8 @@ namespace MiniProject.EditorTools
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, SampleScenePath);
-            Debug.Log("[Level2PolishBuilder] SampleScene (Level 2-1) mist configured (~1-2 platforms visibility) + Platform_Archipelago_06 reveal zone ready!");
+            EditorSceneManager.SaveScene(scene, BrokenPortalScenePath);
+            Debug.Log("[Level2PolishBuilder] BrokenPortalScene (Level 2-1) mist configured (~1-2 platforms visibility) + Platform_Archipelago_06 reveal zone ready!");
         }
     }
 }

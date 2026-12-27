@@ -10,7 +10,7 @@ namespace MiniProject.Village
     /// Controls protagonist spawn & central portal destination in RabbitKingdom_Night:
     /// - Both Before Level 1 & Before Level 2:
     ///     Spawns protagonist on the SE Small Island (beside sick family), ensuring Long Tail appearance
-    ///     and optional smooth fade-in from black, while routing central portal -> Level1_Main or SampleScene.
+    ///     and optional smooth fade-in from black, while routing central portal -> Level1_Main or BrokenPortalScene.
     /// </summary>
     public class RabbitKingdomFlowController : MonoBehaviour
     {
@@ -132,12 +132,12 @@ namespace MiniProject.Village
 
             if (centralPortal != null)
             {
-                string destScene = isBeforeLevel2 ? "SampleScene" : "Level1_Main";
+                string destScene = isBeforeLevel2 ? "BrokenPortalScene" : "Level1_Main";
                 centralPortal.ConfigureLoadScene(destScene);
             }
 
             Debug.Log(isBeforeLevel2
-                ? "[RabbitKingdomFlowController] Level 2 前進度：主角出生於東南小島（長尾狀態），中央傳送門通往 Level 2-1 (SampleScene)。"
+                ? "[RabbitKingdomFlowController] Level 2 前進度：主角出生於東南小島（長尾狀態），中央傳送門通往 Level 2-1 (BrokenPortalScene)。"
                 : "[RabbitKingdomFlowController] Level 1 前進度：主角出生於東南小島，需開船前往中央島使用傳送門進入 Level 1 (Level1_Main)。");
         }
     }

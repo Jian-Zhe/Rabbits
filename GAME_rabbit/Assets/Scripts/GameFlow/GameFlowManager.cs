@@ -17,7 +17,7 @@ namespace MiniProject.GameFlow
 {
     /// <summary>
     /// 雙場景遊戲總流程與極簡 UI 總控管理器：
-    /// - 場景一（SampleScene）：開頭 Game Menu → 第二幕開場劇情 → 第一關「破碎傳送門」→ 黑屏載入第二關場景。
+    /// - 場景一（BrokenPortalScene）：開頭 Game Menu → 第二幕開場劇情 → 第一關「破碎傳送門」→ 黑屏載入第二關場景。
     /// - 場景二（InfiniteStairsScene）：黑屏淡入 → 第二關「無限階梯」自由探索 → 凝視足跡觸發老國王劇情 →
     ///   空洞緩慢散發微弱光粒 → 跳下空洞進入星際宇宙長墜落並淡出純黑 → 通關文字 → 第三幕身分抉擇與結局。
     /// - 全程維持極簡無劇透介面，不提供多餘解謎提示；隨時按 ESC 可開啟暫停與重新開始選單。
@@ -47,7 +47,7 @@ namespace MiniProject.GameFlow
 
         [Header("1. 場景角色與跨場景名稱")]
         [SerializeField] private SceneRole sceneRole = SceneRole.AutoDetect;
-        [SerializeField] private string level1SceneName = "SampleScene";
+        [SerializeField] private string level1SceneName = "BrokenPortalScene";
         [SerializeField] private string level2SceneName = "InfiniteStairsScene";
 
         [Header("2. 場景核心元件參照（留空會自動偵測）")]
@@ -160,7 +160,7 @@ namespace MiniProject.GameFlow
         private static void AutoBootstrapIfMissing()
         {
             string activeName = SceneManager.GetActiveScene().name;
-            if (activeName != "SampleScene" && activeName != "InfiniteStairsScene") return;
+            if (activeName != "BrokenPortalScene" && activeName != "InfiniteStairsScene") return;
 
             if (FindAnyObjectByType<GameFlowManager>() != null) return;
             if (FindAnyObjectByType<PlayerController>() == null) return;
@@ -179,7 +179,7 @@ namespace MiniProject.GameFlow
         }
 
         /// <summary>
-        /// Called by Level 1 / BossArena exit portals when transitioning directly into the Broken Portal level (SampleScene)
+        /// Called by Level 1 / BossArena exit portals when transitioning directly into the Broken Portal level (BrokenPortalScene)
         /// so gameplay continues seamlessly without re-showing the title menu.
         /// </summary>
         public static void SkipMainMenuOnNextSceneLoad()
@@ -628,7 +628,7 @@ namespace MiniProject.GameFlow
         public void OnStartGameButtonClicked()
         {
             // Both before Level 1 (spawns on SE Small Island -> sail boat to central portal -> Level1_Main)
-            // and before Level 2 (TailSetToShort == true, spawns on Central Island -> portal -> SampleScene Level 2-1)
+            // and before Level 2 (TailSetToShort == true, spawns on Central Island -> portal -> BrokenPortalScene Level 2-1)
             // begin in RabbitKingdom_Night!
             CleanupBeforeSceneReload();
             SceneManager.LoadScene("RabbitKingdom_Night");

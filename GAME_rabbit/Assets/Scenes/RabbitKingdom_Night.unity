@@ -35104,7 +35104,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7352183935277776642, guid: 7e71a7f63aa5ad1409049ae6e4551023, type: 3}
       propertyPath: targetSceneName
-      value: SampleScene
+      value: BrokenPortalScene
       objectReference: {fileID: 0}
     - target: {fileID: 7896666179598595657, guid: 7e71a7f63aa5ad1409049ae6e4551023, type: 3}
       propertyPath: m_Name

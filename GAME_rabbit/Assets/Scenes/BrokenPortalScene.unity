@@ -16875,7 +16875,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniProject.GameFlow.GameFlowManager
   sceneRole: 1
-  level1SceneName: SampleScene
+  level1SceneName: BrokenPortalScene
   level2SceneName: InfiniteStairsScene
   playerController: {fileID: 1822530551}
   portalPuzzle: {fileID: 1507943235}

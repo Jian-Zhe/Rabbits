@@ -181,7 +181,7 @@ namespace MiniProject.GameFlow
         private void HandleKey6()
         {
             string active = SceneManager.GetActiveScene().name;
-            if (active == "SampleScene")
+            if (active == "BrokenPortalScene")
             {
                 GameFlowManager flow = FindAnyObjectByType<GameFlowManager>();
                 if (flow != null)
@@ -196,7 +196,7 @@ namespace MiniProject.GameFlow
             pendingAction = PendingPostLoadAction.AlignLevel2_1Portal;
             GameFlowManager.SkipMainMenuOnNextSceneLoad();
             ShowToast("[GodKey 6] Level 2-1 解答傳送門前");
-            SceneManager.LoadScene("SampleScene");
+            SceneManager.LoadScene("BrokenPortalScene");
         }
 
         private void HandleKey7()
