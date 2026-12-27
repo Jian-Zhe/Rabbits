@@ -21,6 +21,10 @@ namespace MiniProject.Village
         [Header("Central Portal Reference")]
         [SerializeField] private GamePortal centralPortal;
 
+        [Header("Cutscene References")]
+        [SerializeField] private GameObject heroExpressionsPrefab;
+        public GameObject HeroExpressionsPrefab => heroExpressionsPrefab;
+
         private static bool s_fadeInFromBlackOnLoad = false;
         private Canvas entryFadeCanvas;
         private Image entryFadeImage;

@@ -1331,6 +1331,25 @@ namespace MiniProject.GameFlow
                     GodAdvanceVoidFinale();
                 }
             }
+
+            if (resolvedRole == SceneRole.Level1BrokenPortal && WasWallEscapeKeyPressed())
+            {
+                if (currentState == GameState.MainMenu || currentState == GameState.StoryCutscene || currentState == GameState.Paused)
+                {
+                    Time.timeScale = 1f;
+                    StartLevel1Gameplay();
+                }
+                GodTeleportToWallEscapePlatform();
+            }
+        }
+
+        private bool WasWallEscapeKeyPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
+                return true;
+#endif
+            return Input.GetKeyDown(KeyCode.P);
         }
 
         private bool WasGodKeyPressed(int fIndex)
@@ -1474,7 +1493,7 @@ namespace MiniProject.GameFlow
             EnsurePlayerCameraExclusive();
             playerController.SetCursorLocked(true);
 
-            Debug.Log($"<color=lime>★ [GodKey] F5 已瞬移至可跳出場景的高處平台 Decoy_SubBranch_1_03 (9) ({spawnPos:F2})，正對東側漏風裂縫！</color>");
+            Debug.Log($"<color=lime>★ [GodKey] F5 / P 已瞬移至可跳出場景的高處平台 Decoy_SubBranch_1_03 (9) ({spawnPos:F2})，正對東側漏風裂縫！</color>");
         }
 
         public void GodAlignLevel1PortalForInstantTransition()

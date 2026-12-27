@@ -192,7 +192,7 @@ public class GamePortal : MonoBehaviour
                 AudioSource.PlayClipAtPoint(teleportSfx, playerRoot.position);
             }
 
-            if (targetSceneName == "SampleScene")
+            if (targetSceneName == "BrokenPortalScene" || targetSceneName == "SampleScene")
             {
                 MiniProject.GameFlow.GameFlowManager.SkipMainMenuOnNextSceneLoad();
             }
