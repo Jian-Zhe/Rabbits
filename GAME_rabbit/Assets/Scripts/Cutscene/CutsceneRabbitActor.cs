@@ -17,7 +17,13 @@ namespace MiniProject.Cutscene
         MadChaser,
         FleeingVictim,
         MadPounceAttacker,
-        StrugglingVictimBellyUp
+        StrugglingVictimBellyUp,
+        CrowdThinking,
+        CrowdCrying,
+        CrowdAngry,
+        CrowdTeary,
+        CrowdSinister,
+        KingSighHeadShake
     }
 
     /// <summary>
@@ -93,7 +99,15 @@ namespace MiniProject.Cutscene
         private bool bonesCached;
 
         private float pounceAttackWeight;
+        private float pounceChaseHeadLockWeight;
+        private float pounceAttackTime;
         private float struggleBellyUpWeight;
+
+        // Cached rest local rotations so bone overlays on non-animated crowd rigs never accumulate across frames
+        private Quaternion restSpine1Rot, restChestRot, restNeckRot, restHeadRot, restEarLRot, restEarRRot, restFrontRumpLRot, restFrontRumpRRot;
+        private bool hasRestBoneRots;
+        private ParticleSystem sighMistParticles;
+        private bool sighPuffPlayed;
 
         private void Awake()
         {
@@ -130,6 +144,28 @@ namespace MiniProject.Cutscene
                 else if (n == "backKnee_R_04") backKneeR = tr;
                 else if (n == "backAnkle_R_05") backAnkleR = tr;
             }
+            if (spine1Bone != null) restSpine1Rot = spine1Bone.localRotation;
+            if (chestBone != null) restChestRot = chestBone.localRotation;
+            if (neckBone != null) restNeckRot = neckBone.localRotation;
+            if (headBone != null) restHeadRot = headBone.localRotation;
+            if (earLBone != null) restEarLRot = earLBone.localRotation;
+            if (earRBone != null) restEarRRot = earRBone.localRotation;
+            if (frontRumpL != null) restFrontRumpLRot = frontRumpL.localRotation;
+            if (frontRumpR != null) restFrontRumpRRot = frontRumpR.localRotation;
+            hasRestBoneRots = true;
+        }
+
+        private void RestoreCrowdUpperBodyRestPose()
+        {
+            if (!hasRestBoneRots) return;
+            if (spine1Bone != null) spine1Bone.localRotation = restSpine1Rot;
+            if (chestBone != null) chestBone.localRotation = restChestRot;
+            if (neckBone != null) neckBone.localRotation = restNeckRot;
+            if (headBone != null) headBone.localRotation = restHeadRot;
+            if (earLBone != null) earLBone.localRotation = restEarLRot;
+            if (earRBone != null) earRBone.localRotation = restEarRRot;
+            if (frontRumpL != null) frontRumpL.localRotation = restFrontRumpLRot;
+            if (frontRumpR != null) frontRumpR.localRotation = restFrontRumpRRot;
         }
 
         public void CacheBaseTransform()
@@ -151,7 +187,10 @@ namespace MiniProject.Cutscene
             {
                 localTime = 0f;
                 pounceAttackWeight = 0f;
+                pounceChaseHeadLockWeight = 0f;
+                pounceAttackTime = 0f;
                 struggleBellyUpWeight = 0f;
+                sighPuffPlayed = false;
             }
 
             if (cachedAnimator == null)
@@ -175,7 +214,8 @@ namespace MiniProject.Cutscene
 
             if (shockBadge != null)
             {
-                shockBadge.SetActive(newMode == RabbitBehaviorMode.Shocked);
+                // Replaced by Act 3 emoji speech bubbles in EndingCutsceneDirector
+                shockBadge.SetActive(false);
             }
         }
 
@@ -195,6 +235,7 @@ namespace MiniProject.Cutscene
         {
             float t = localTime + phaseOffset;
             pounceAttackWeight = 0f;
+            pounceChaseHeadLockWeight = 0f;
             struggleBellyUpWeight = 0f;
 
             switch (mode)
@@ -253,8 +294,9 @@ namespace MiniProject.Cutscene
 
                 case RabbitBehaviorMode.Whispering:
                 {
+                    // Smoothly turn once toward neighbor (NO rigid whole-body rocking!); skeletal bones drive expressive whispering!
                     float turnU = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.55f));
-                    Quaternion targetRot = baseRotation * Quaternion.Euler(0f, 65f, 0f);
+                    Quaternion targetRot = baseRotation * Quaternion.Euler(0f, 55f, 0f);
                     Vector3 leanDir = Vector3.zero;
 
                     if (whisperPartner != null)
@@ -264,32 +306,112 @@ namespace MiniProject.Cutscene
                         if (toPartner.sqrMagnitude > 0.001f)
                         {
                             targetRot = Quaternion.LookRotation(toPartner.normalized, Vector3.up);
-                            leanDir = toPartner.normalized * 0.14f;
+                            leanDir = toPartner.normalized * 0.12f;
                         }
                     }
 
-                    float chatterNod = Mathf.Sin(t * 11.5f) * 7.5f;
-                    float sideTilt = Mathf.Sin(t * 5.2f) * 5.0f;
-                    float bob = Mathf.Abs(Mathf.Sin(t * 5.8f)) * 0.025f;
-
                     Vector3 xz = Vector3.Lerp(basePosition, basePosition + leanDir, turnU);
                     float groundY = SampleGroundY(xz.x, xz.z, basePosition.y);
-                    transform.position = new Vector3(xz.x, groundY + bob, xz.z);
-                    transform.rotation = Quaternion.Slerp(baseRotation, targetRot, turnU) * Quaternion.Euler(chatterNod, 0f, sideTilt);
+                    transform.position = new Vector3(xz.x, groundY, xz.z);
+                    transform.rotation = Quaternion.Slerp(baseRotation, targetRot, turnU);
                     break;
                 }
 
                 case RabbitBehaviorMode.StunnedLook:
                 {
-                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.8f));
+                    // Keep body grounded & steady (NO whole-body left-right swaying!); LateUpdate drives expressive disbelief head-shake!
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.65f));
                     Vector3 backDir = -(baseRotation * Vector3.forward);
-                    float glanceYaw = Mathf.Sin(t * 3.4f) * 24f * u;
-                    float freezePitch = -6f * u;
-
-                    Vector3 xz = basePosition + backDir * (0.14f * u);
+                    Vector3 xz = basePosition + backDir * (0.10f * u);
                     float groundY = SampleGroundY(xz.x, xz.z, basePosition.y);
                     transform.position = new Vector3(xz.x, groundY, xz.z);
-                    transform.rotation = baseRotation * Quaternion.Euler(freezePitch, glanceYaw, 0f);
+                    transform.rotation = baseRotation;
+                    break;
+                }
+
+                case RabbitBehaviorMode.CrowdThinking:
+                {
+                    // Calm, pensive stance (NO startle jump or jitter!) — stays grounded with gentle breathing
+                    float breath = Mathf.Sin(t * 1.8f) * 0.012f;
+                    transform.position = basePosition;
+                    transform.rotation = baseRotation;
+                    transform.localScale = new Vector3(baseScale.x, baseScale.y * (1f + breath), baseScale.z);
+                    break;
+                }
+
+                case RabbitBehaviorMode.CrowdCrying:
+                {
+                    // Sorrowful slumped sobbing (NO startle jump or surprised jitter!) — slow rhythmic crying heave
+                    float settle = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.55f));
+                    float sob = Mathf.Sin(t * 4.2f);
+                    float heave = Mathf.Max(0f, sob) * 0.032f * settle;
+                    transform.position = basePosition;
+                    transform.rotation = baseRotation * Quaternion.Euler(5f * settle + heave * 55f, 0f, Mathf.Sin(t * 2.1f) * 2.5f * settle);
+                    transform.localScale = new Vector3(
+                        baseScale.x * (1f + heave * 0.35f),
+                        baseScale.y * (1f - 0.045f * settle - heave * 0.65f),
+                        baseScale.z * (1f + heave * 0.25f));
+                    break;
+                }
+
+                case RabbitBehaviorMode.CrowdAngry:
+                {
+                    // Aggressive leaning & rhythmic angry stomping (NO startle jump or surprised jitter!)
+                    float settle = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.38f));
+                    float stompCycle = Mathf.Repeat(localTime * 1.45f + phaseOffset * 0.2f, 1f);
+                    float stompPunch = stompCycle < 0.28f ? Mathf.Sin((stompCycle / 0.28f) * Mathf.PI) : 0f;
+                    Vector3 fwd = baseRotation * Vector3.forward;
+                    Vector3 xz = basePosition + fwd * (0.10f * settle + stompPunch * 0.03f);
+                    float groundY = SampleGroundY(xz.x, xz.z, basePosition.y);
+                    transform.position = new Vector3(xz.x, groundY + stompPunch * 0.035f, xz.z);
+                    transform.rotation = baseRotation * Quaternion.Euler(9f * settle + stompPunch * 7f, 0f, 0f);
+                    transform.localScale = new Vector3(
+                        baseScale.x * (1f + 0.04f * settle),
+                        baseScale.y * (1f - stompPunch * 0.05f),
+                        baseScale.z * (1f + 0.03f * settle));
+                    break;
+                }
+
+                case RabbitBehaviorMode.CrowdTeary:
+                {
+                    // Grounded sympathetic posture (NO body swaying — head & ears express gentle emotion in LateUpdate!)
+                    float breath = Mathf.Sin(t * 2.2f) * 0.015f;
+                    transform.position = basePosition;
+                    transform.rotation = baseRotation;
+                    transform.localScale = new Vector3(baseScale.x, baseScale.y * (1f + breath), baseScale.z);
+                    break;
+                }
+
+                case RabbitBehaviorMode.CrowdSinister:
+                {
+                    // Low sly crouch leaning slightly forward with slow scheming head turn
+                    float settle = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.6f));
+                    Vector3 fwd = baseRotation * Vector3.forward;
+                    Vector3 xz = basePosition + fwd * (0.08f * settle);
+                    float groundY = SampleGroundY(xz.x, xz.z, basePosition.y);
+                    transform.position = new Vector3(xz.x, groundY, xz.z);
+                    transform.rotation = baseRotation * Quaternion.Euler(6f * settle, Mathf.Sin(t * 1.35f) * 10f * settle, 0f);
+                    transform.localScale = new Vector3(baseScale.x, baseScale.y * (1f - 0.04f * settle), baseScale.z);
+                    break;
+                }
+
+                case RabbitBehaviorMode.KingSighHeadShake:
+                {
+                    // Deep sorrowful inhale (0..0.55s) -> heavy exhale/sigh slump (0.55..1.55s) -> slow resigned head-shake (1.55..4.1s)
+                    float inhale = Mathf.Sin(Mathf.Clamp01(localTime / 0.55f) * Mathf.PI);
+                    float slump = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((localTime - 0.45f) / 0.95f));
+                    transform.position = basePosition;
+                    transform.rotation = baseRotation;
+                    transform.localScale = new Vector3(
+                        baseScale.x * (1f + inhale * 0.025f - slump * 0.015f),
+                        baseScale.y * (1f + inhale * 0.045f - slump * 0.035f),
+                        baseScale.z * (1f + inhale * 0.020f));
+
+                    if (!sighPuffPlayed && localTime >= 0.52f)
+                    {
+                        sighPuffPlayed = true;
+                        TriggerSighMist();
+                    }
                     break;
                 }
 
@@ -437,14 +559,15 @@ namespace MiniProject.Cutscene
                     if (localTime < pounceCatchTime)
                     {
                         float u = Mathf.Clamp01(localTime / Mathf.Max(0.01f, pounceCatchTime));
-                        // Starts behind victim and rapidly closes the gap!
+                        // Normal, focused straight-ahead sprint (head held straight, NO attacking or shaking while running!)
                         Vector3 leapTakeoff = Vector3.Lerp(pounceStartPos, attackPerchXZ, 0.72f);
                         Vector3 pos = Vector3.Lerp(pounceStartPos, leapTakeoff, u);
-                        float hop = Mathf.Abs(Mathf.Sin(t * 15.0f)) * 0.15f;
+                        float hop = Mathf.Abs(Mathf.Sin(t * 11.0f)) * 0.035f;
                         float gy = SampleGroundY(pos.x, pos.z, pounceTargetPos.y);
                         transform.position = new Vector3(pos.x, gy + hop, pos.z);
-                        transform.rotation = runRot * Quaternion.Euler(6f, 0f, 0f);
-                        if (cachedAnimator != null) cachedAnimator.speed = 1.55f;
+                        transform.rotation = runRot * Quaternion.Euler(3f, 0f, 0f);
+                        pounceChaseHeadLockWeight = 1f;
+                        if (cachedAnimator != null) cachedAnimator.speed = 1.35f;
                     }
                     else if (localTime < landTime)
                     {
@@ -457,31 +580,35 @@ namespace MiniProject.Cutscene
                         float baseY = Mathf.Lerp(startGy, targetGroundY + pounceTopClearanceY, eu);
                         float arcY = 4f * lu * (1f - lu) * 0.44f;
                         transform.position = new Vector3(pos.x, baseY + arcY, pos.z);
-                        float pitch = Mathf.Lerp(-24f, 18f, eu);
+                        float pitch = Mathf.Lerp(-20f, 16f, eu);
                         transform.rotation = runRot * Quaternion.Euler(pitch, 0f, 0f);
-                        pounceAttackWeight = eu * 0.65f;
-                        if (cachedAnimator != null) cachedAnimator.speed = 1.25f;
+                        pounceChaseHeadLockWeight = 1f - eu;
+                        pounceAttackWeight = eu * 0.55f;
+                        pounceAttackTime = 0f;
+                        if (cachedAnimator != null) cachedAnimator.speed = 1.10f;
                     }
                     else
                     {
-                        // Perched cleanly ON TOP of struggling victim — fierce snapping/biting lunges with ZERO body clipping!
+                        // Perched cleanly ON TOP of struggling victim — deliberate bite strikes with clear pauses & slower head turn!
                         float at = localTime - landTime;
-                        pounceAttackWeight = Mathf.Lerp(0.65f, 1.0f, Mathf.Clamp01(at / 0.25f));
-                        float biteCycle = Mathf.Sin(at * 13.5f);
-                        float lungeDip = Mathf.Max(0f, biteCycle) * 0.022f; // Subtle downward strike without ever penetrating victim!
-                        float feralTremor = Mathf.Sin(at * 32f) * 0.005f;
-                        Vector3 side = Vector3.Cross(Vector3.up, runDir).normalized;
+                        pounceAttackTime = at;
+                        pounceAttackWeight = Mathf.Lerp(0.55f, 1.0f, Mathf.Clamp01(at / 0.25f));
+
+                        // 1.15s bite rhythm: 0.0..0.32s decisive strike, 0.32..1.15s tense pause before next bite
+                        float biteCycle = Mathf.Repeat(at, 1.15f);
+                        float biteStrike = biteCycle < 0.32f ? Mathf.Sin((biteCycle / 0.32f) * Mathf.PI) : 0f;
+                        float lungeDip = biteStrike * 0.024f;
 
                         transform.position = new Vector3(
-                            attackPerchXZ.x + side.x * feralTremor,
+                            attackPerchXZ.x,
                             targetGroundY + pounceTopClearanceY - lungeDip,
-                            attackPerchXZ.z + side.z * feralTremor);
+                            attackPerchXZ.z);
 
-                        float attackPitch = 15f + Mathf.Max(0f, biteCycle) * 11f;
-                        float headShakeYaw = Mathf.Sin(at * 16f) * 6.5f;
-                        transform.rotation = runRot * Quaternion.Euler(attackPitch, headShakeYaw, Mathf.Sin(at * 11f) * 3.5f);
+                        float attackPitch = 14f + biteStrike * 10f;
+                        float slowHeadYaw = Mathf.Sin(at * 3.2f) * 5.0f;
+                        transform.rotation = runRot * Quaternion.Euler(attackPitch, slowHeadYaw, Mathf.Sin(at * 2.6f) * 2.2f);
 
-                        if (cachedAnimator != null) cachedAnimator.speed = 0.20f;
+                        if (cachedAnimator != null) cachedAnimator.speed = 0.12f;
                     }
                     break;
                 }
@@ -494,10 +621,306 @@ namespace MiniProject.Cutscene
             {
                 ApplyBellyUpStruggleBones(struggleBellyUpWeight, localTime + phaseOffset);
             }
-            else if (pounceAttackWeight > 0.01f)
+            else if (pounceChaseHeadLockWeight > 0.01f || pounceAttackWeight > 0.01f)
             {
-                ApplyPounceAttackBones(pounceAttackWeight, localTime + phaseOffset);
+                if (pounceChaseHeadLockWeight > 0.01f && hasRestBoneRots)
+                {
+                    // Keep neck & head aligned cleanly straight ahead while running/chasing!
+                    if (neckBone != null) neckBone.localRotation = Quaternion.Slerp(neckBone.localRotation, restNeckRot, pounceChaseHeadLockWeight);
+                    if (headBone != null) headBone.localRotation = Quaternion.Slerp(headBone.localRotation, restHeadRot, pounceChaseHeadLockWeight);
+                }
+                if (pounceAttackWeight > 0.01f)
+                {
+                    ApplyPounceAttackBones(pounceAttackWeight, pounceAttackTime);
+                }
             }
+            else if (mode == RabbitBehaviorMode.Shocked ||
+                     mode == RabbitBehaviorMode.Whispering ||
+                     mode == RabbitBehaviorMode.StunnedLook ||
+                     mode == RabbitBehaviorMode.CrowdThinking ||
+                     mode == RabbitBehaviorMode.CrowdCrying ||
+                     mode == RabbitBehaviorMode.CrowdAngry ||
+                     mode == RabbitBehaviorMode.CrowdTeary ||
+                     mode == RabbitBehaviorMode.CrowdSinister ||
+                     mode == RabbitBehaviorMode.KingSighHeadShake)
+            {
+                ApplyCrowdEmotionBones();
+            }
+        }
+
+        private void ApplyCrowdEmotionBones()
+        {
+            if (!hasRestBoneRots) return;
+            RestoreCrowdUpperBodyRestPose();
+
+            Vector3 rAxis = transform.right;
+            Vector3 fAxis = transform.forward;
+            Vector3 uAxis = transform.up;
+            float t = localTime + phaseOffset;
+
+            if (mode == RabbitBehaviorMode.Shocked)
+            {
+                // Detailed skeletal alarm: ears flare up & paws tuck during startle hop, then crouched tremble & nervous head darts!
+                float jumpT = Mathf.Clamp01(localTime / 0.42f);
+                float airPeak = Mathf.Sin(jumpT * Mathf.PI);
+                float postW = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((localTime - 0.35f) / 0.35f));
+                float earTremble = Mathf.Sin(t * 24f) * 6f * postW;
+                float nervousGlance = Mathf.Sin(t * 4.8f) * 14f * postW;
+
+                RotateBoneWorld(chestBone, rAxis, -10f * airPeak + 8f * postW);
+                RotateBoneWorld(neckBone, rAxis, -12f * airPeak + 5f * postW);
+                RotateBoneWorld(neckBone, uAxis, nervousGlance * 0.4f);
+                RotateBoneWorld(headBone, rAxis, -10f * airPeak + 4f * postW);
+                RotateBoneWorld(headBone, uAxis, nervousGlance * 0.6f);
+
+                // Ears shoot straight up in alarm on hop, then pin back trembling in fear
+                RotateBoneWorld(earLBone, rAxis, -18f * airPeak + (30f + earTremble) * postW);
+                RotateBoneWorld(earRBone, rAxis, -18f * airPeak + (30f - earTremble) * postW);
+                RotateBoneWorld(earLBone, fAxis, -14f * airPeak);
+                RotateBoneWorld(earRBone, fAxis, 14f * airPeak);
+
+                // Front paws tuck up during hop, then brace tensely with shiver
+                RotateBoneWorld(frontRumpL, rAxis, -34f * airPeak - Mathf.Abs(Mathf.Sin(t * 18f)) * 6f * postW);
+                RotateBoneWorld(frontRumpR, rAxis, -34f * airPeak - Mathf.Abs(Mathf.Sin(t * 18f + 1.2f)) * 6f * postW);
+            }
+            else if (mode == RabbitBehaviorMode.Whispering)
+            {
+                // Expressive skeletal whispering: lean neck in, lively murmuring nods, ears swiveling, subtle paw gesture!
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.45f));
+                float talkNod = Mathf.Sin(t * 9.5f) * 9f * w;
+                float talkTilt = Mathf.Sin(t * 4.2f) * 7f * w;
+                float earTwitch = Mathf.Sin(t * 6.5f) * 8f * w;
+                float pawGesture = Mathf.Max(0f, Mathf.Sin(t * 5.2f)) * 22f * w;
+
+                RotateBoneWorld(chestBone, rAxis, 8f * w);
+                RotateBoneWorld(neckBone, rAxis, (9f + talkNod * 0.4f) * w);
+                RotateBoneWorld(headBone, rAxis, (6f + talkNod * 0.6f) * w);
+                RotateBoneWorld(headBone, fAxis, talkTilt);
+                RotateBoneWorld(earLBone, rAxis, (12f + earTwitch) * w);
+                RotateBoneWorld(earRBone, rAxis, (12f - earTwitch) * w);
+                RotateBoneWorld(frontRumpL, rAxis, -pawGesture);
+            }
+            else if (mode == RabbitBehaviorMode.StunnedLook)
+            {
+                // Genuine skeletal disbelief head-shake (replacing rigid whole-body left-right swaying!)
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.45f));
+                // Smooth rhythmic head-shake bursts with brief pauses so it feels natural & alive
+                float burst = Mathf.Clamp01(Mathf.Sin(t * 1.15f) * 0.65f + 0.55f);
+                float shakeYaw = Mathf.Sin(t * 5.6f) * 24f * w * burst;
+                float earLag = Mathf.Sin(t * 5.6f - 0.55f) * 14f * w * burst;
+
+                RotateBoneWorld(chestBone, rAxis, 5f * w);
+                RotateBoneWorld(neckBone, rAxis, 6f * w);
+                RotateBoneWorld(neckBone, uAxis, shakeYaw * 0.42f);
+                RotateBoneWorld(headBone, rAxis, 8f * w);
+                RotateBoneWorld(headBone, uAxis, shakeYaw * 0.58f);
+                RotateBoneWorld(headBone, fAxis, -shakeYaw * 0.14f);
+
+                // Ears droop slightly in disbelief and sway with soft secondary lag
+                RotateBoneWorld(earLBone, rAxis, 20f * w);
+                RotateBoneWorld(earRBone, rAxis, 20f * w);
+                RotateBoneWorld(earLBone, fAxis, -8f * w + earLag);
+                RotateBoneWorld(earRBone, fAxis, 8f * w + earLag);
+            }
+            else if (mode == RabbitBehaviorMode.CrowdThinking)
+            {
+                // Single smooth head-tilt that holds pensively + subtle contemplative ear flick & slight paw lift!
+                float tilt = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.52f));
+                float earFlick = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 1.9f)), 6f) * 12f * tilt;
+                RotateBoneWorld(neckBone, fAxis, 10f * tilt);
+                RotateBoneWorld(headBone, fAxis, 16f * tilt);
+                RotateBoneWorld(headBone, rAxis, -5f * tilt);
+                RotateBoneWorld(earLBone, fAxis, 10f * tilt);
+                RotateBoneWorld(earRBone, rAxis, -8f * tilt - earFlick);
+                RotateBoneWorld(frontRumpL, rAxis, -14f * tilt);
+            }
+            else if (mode == RabbitBehaviorMode.CrowdCrying)
+            {
+                // Head bowed down, ears drooping & quivering, rhythmic sobbing nods + front paws tucked near face!
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.55f));
+                float sob = Mathf.Max(0f, Mathf.Sin(t * 4.2f)) * w;
+                float wipe = Mathf.Sin(t * 4.2f + 0.6f) * 8f * w;
+                RotateBoneWorld(chestBone, rAxis, (8f + sob * 5f) * w);
+                RotateBoneWorld(neckBone, rAxis, (12f + sob * 6f) * w);
+                RotateBoneWorld(headBone, rAxis, (16f + sob * 8f) * w);
+                RotateBoneWorld(headBone, fAxis, Mathf.Sin(t * 2.1f) * 5f * w);
+                RotateBoneWorld(earLBone, rAxis, (34f + sob * 6f) * w);
+                RotateBoneWorld(earRBone, rAxis, (34f + sob * 6f) * w);
+                RotateBoneWorld(earLBone, fAxis, -14f * w);
+                RotateBoneWorld(earRBone, fAxis, 14f * w);
+                RotateBoneWorld(frontRumpL, rAxis, (-22f - wipe) * w);
+                RotateBoneWorld(frontRumpR, rAxis, (-22f + wipe * 0.6f) * w);
+            }
+            else if (mode == RabbitBehaviorMode.CrowdAngry)
+            {
+                // Tense forward glare, ears pinned sharply back, alternating left/right angry paw stomps & head thrust!
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.38f));
+                float stompCycle = Mathf.Repeat(localTime * 1.45f + phaseOffset * 0.2f, 1f);
+                float stomp = stompCycle < 0.28f ? Mathf.Sin((stompCycle / 0.28f) * Mathf.PI) : 0f;
+                float altCycle = Mathf.Repeat(localTime * 1.45f + phaseOffset * 0.2f + 0.5f, 1f);
+                float altStomp = altCycle < 0.28f ? Mathf.Sin((altCycle / 0.28f) * Mathf.PI) : 0f;
+
+                RotateBoneWorld(chestBone, rAxis, (10f + stomp * 7f) * w);
+                RotateBoneWorld(neckBone, rAxis, (8f + stomp * 9f) * w);
+                RotateBoneWorld(headBone, rAxis, (-6f + stomp * 12f) * w);
+                RotateBoneWorld(headBone, uAxis, Mathf.Sin(t * 3.8f) * 6f * w);
+                RotateBoneWorld(earLBone, rAxis, 46f * w);
+                RotateBoneWorld(earRBone, rAxis, 46f * w);
+                RotateBoneWorld(frontRumpL, rAxis, -30f * stomp * w);
+                RotateBoneWorld(frontRumpR, rAxis, -26f * altStomp * w);
+            }
+            else if (mode == RabbitBehaviorMode.CrowdTeary)
+            {
+                // Gentle upward gaze with soft sympathetic head tilt, subtle nod & quivering drooped ears
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.65f));
+                float nod = Mathf.Sin(t * 2.4f) * 4.5f * w;
+                RotateBoneWorld(neckBone, rAxis, (-7f + nod * 0.4f) * w);
+                RotateBoneWorld(headBone, rAxis, (-9f + nod * 0.6f) * w);
+                RotateBoneWorld(headBone, fAxis, 7f * w + Mathf.Sin(t * 1.8f) * 4f * w);
+                RotateBoneWorld(earLBone, rAxis, (18f + Mathf.Sin(t * 3.0f) * 4f) * w);
+                RotateBoneWorld(earRBone, rAxis, (18f - Mathf.Sin(t * 3.0f) * 4f) * w);
+            }
+            else if (mode == RabbitBehaviorMode.CrowdSinister)
+            {
+                // Sly lowered brow, slow scheming side-to-side glance, perked twitching ears & tense low crouch
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localTime / 0.6f));
+                float glance = Mathf.Sin(t * 1.35f) * 18f * w;
+                float earPerk = Mathf.Sin(t * 2.7f) * 5f * w;
+                RotateBoneWorld(chestBone, rAxis, 8f * w);
+                RotateBoneWorld(neckBone, uAxis, glance * 0.45f);
+                RotateBoneWorld(headBone, uAxis, glance * 0.55f);
+                RotateBoneWorld(headBone, rAxis, 9f * w);
+                RotateBoneWorld(earLBone, rAxis, (-12f + earPerk) * w);
+                RotateBoneWorld(earRBone, rAxis, (-12f - earPerk) * w);
+                RotateBoneWorld(frontRumpL, rAxis, 10f * w);
+                RotateBoneWorld(frontRumpR, rAxis, 10f * w);
+            }
+            else if (mode == RabbitBehaviorMode.KingSighHeadShake)
+            {
+                // Phase 1 (0..0.55s): subtle weary inhale lift; Phase 2 (0.45..1.45s): heavy sigh bow + drooping ears
+                float inhale = Mathf.Sin(Mathf.Clamp01(localTime / 0.55f) * Mathf.PI);
+                float slump = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((localTime - 0.45f) / 0.95f));
+
+                // Phase 3 (1.35..3.95s): slow, solemn 1.5-cycle head shake (left -> right -> left -> weary center)
+                float shakeEnv = 0f;
+                float shakeYaw = 0f;
+                if (localTime > 1.35f)
+                {
+                    float su = Mathf.Clamp01((localTime - 1.35f) / 2.60f);
+                    shakeEnv = Mathf.Sin(su * Mathf.PI); // Smooth ease-in and ease-out
+                    shakeYaw = Mathf.Sin(su * Mathf.PI * 3.0f) * 24f * shakeEnv;
+                }
+
+                float chestPitch = -4f * inhale + 9f * slump;
+                float neckPitch = -4f * inhale + 11f * slump;
+                float headPitch = -3f * inhale + 14f * slump;
+                float headRoll = -shakeYaw * 0.16f;
+
+                RotateBoneWorld(chestBone, rAxis, chestPitch);
+                RotateBoneWorld(neckBone, rAxis, neckPitch);
+                RotateBoneWorld(neckBone, uAxis, shakeYaw * 0.42f);
+                RotateBoneWorld(headBone, rAxis, headPitch);
+                RotateBoneWorld(headBone, uAxis, shakeYaw * 0.58f);
+                RotateBoneWorld(headBone, fAxis, headRoll);
+
+                // Ears droop gently in sorrowful resignation and sway softly with the head shake
+                RotateBoneWorld(earLBone, rAxis, 28f * slump);
+                RotateBoneWorld(earRBone, rAxis, 28f * slump);
+                RotateBoneWorld(earLBone, fAxis, (-10f * slump) + shakeYaw * 0.14f);
+                RotateBoneWorld(earRBone, fAxis, (10f * slump) + shakeYaw * 0.14f);
+            }
+        }
+
+        private void TriggerSighMist()
+        {
+            if (sighMistParticles == null)
+            {
+                var go = new GameObject("KingSighMist_FX");
+                Transform anchor = headBone != null ? headBone : transform;
+                go.transform.SetParent(anchor, false);
+                go.transform.position = transform.position + transform.forward * 0.34f + Vector3.up * 0.42f;
+                go.transform.rotation = Quaternion.LookRotation((transform.forward + Vector3.down * 0.18f).normalized, Vector3.up);
+
+                sighMistParticles = go.AddComponent<ParticleSystem>();
+                sighMistParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = sighMistParticles.main;
+                main.playOnAwake = false;
+                main.loop = false;
+                main.duration = 0.9f;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.85f, 1.35f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.22f, 0.42f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.13f);
+                main.startColor = new Color(0.86f, 0.90f, 0.98f, 0.34f);
+                main.gravityModifier = -0.04f;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+                var emission = sighMistParticles.emission;
+                emission.rateOverTime = 0f;
+                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 12, 16, 1, 0.1f) });
+
+                var shape = sighMistParticles.shape;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.angle = 16f;
+                shape.radius = 0.025f;
+
+                var sol = sighMistParticles.sizeOverLifetime;
+                sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2.2f));
+
+                var col = sighMistParticles.colorOverLifetime;
+                col.enabled = true;
+                var grad = new Gradient();
+                grad.SetKeys(
+                    new[] { new GradientColorKey(new Color(0.90f, 0.94f, 1f), 0f), new GradientColorKey(new Color(0.76f, 0.82f, 0.94f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.36f, 0.22f), new GradientAlphaKey(0f, 1f) });
+                col.color = grad;
+
+                var r = go.GetComponent<ParticleSystemRenderer>();
+                Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (sh == null) sh = Shader.Find("Sprites/Default");
+                if (sh != null)
+                {
+                    var mat = new Material(sh);
+                    Texture2D softTex = BuildSoftPuffTexture();
+                    mat.SetTexture("_BaseMap", softTex);
+                    mat.mainTexture = softTex;
+                    mat.SetFloat("_Surface", 1f);
+                    mat.SetFloat("_Blend", 0f);
+                    mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+                    mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    mat.SetFloat("_ZWrite", 0f);
+                    mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    mat.SetOverrideTag("RenderType", "Transparent");
+                    mat.SetShaderPassEnabled("DepthOnly", false);
+                    mat.SetShaderPassEnabled("ShadowCaster", false);
+                    mat.renderQueue = 3000;
+                    r.sharedMaterial = mat;
+                }
+            }
+            sighMistParticles.Play();
+        }
+
+        private static Texture2D BuildSoftPuffTexture()
+        {
+            const int sz = 64;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            float half = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - d);
+                    a = a * a * (3f - 2f * a);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return tex;
         }
 
         private void ApplyBellyUpStruggleBones(float w, float t)
@@ -542,32 +965,40 @@ namespace MiniProject.Cutscene
             RotateBoneWorld(earRBone, rAxis, 26f * w);
         }
 
-        private void ApplyPounceAttackBones(float w, float t)
+        private void ApplyPounceAttackBones(float w, float at)
         {
-            // Attacker perched cleanly ON TOP: front paws braced wide straddling victim, head snapping down aggressively, ears pinned back!
+            // Attacker perched cleanly ON TOP: slower menacing head turns + distinct pause between each bite strike!
+            if (hasRestBoneRots)
+            {
+                if (neckBone != null) neckBone.localRotation = restNeckRot;
+                if (headBone != null) headBone.localRotation = restHeadRot;
+            }
+
             Vector3 rAxis = transform.right;
             Vector3 fAxis = transform.forward;
             Vector3 uAxis = transform.up;
 
-            float biteSnap = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 13.5f)), 2f);
-            float headThrash = Mathf.Sin(t * 19.0f) * 14f;
+            // 1.15s bite cycle: 0.0..0.32s sharp downward bite, 0.32..1.15s deliberate tense pause
+            float biteCycle = Mathf.Repeat(at, 1.15f);
+            float biteSnap = biteCycle < 0.32f ? Mathf.Sin((biteCycle / 0.32f) * Mathf.PI) : 0f;
+            float slowHeadTurn = Mathf.Sin(at * 3.4f) * 10f;
 
-            // Aggressive forward crouch & snapping neck/head strikes!
-            RotateBoneWorld(spine1Bone, rAxis, 10f * w);
-            RotateBoneWorld(chestBone,  rAxis, (8f + biteSnap * 10f) * w);
-            RotateBoneWorld(neckBone,   rAxis, (12f + biteSnap * 16f) * w);
-            RotateBoneWorld(headBone,   rAxis, (14f + biteSnap * 22f) * w);
-            RotateBoneWorld(headBone,   uAxis, headThrash * w);
+            // Forward crouch & deliberate biting strikes with clear pauses
+            RotateBoneWorld(spine1Bone, rAxis, 8f * w);
+            RotateBoneWorld(chestBone,  rAxis, (7f + biteSnap * 9f) * w);
+            RotateBoneWorld(neckBone,   rAxis, (10f + biteSnap * 15f) * w);
+            RotateBoneWorld(headBone,   rAxis, (12f + biteSnap * 22f) * w);
+            RotateBoneWorld(headBone,   uAxis, slowHeadTurn * w);
 
-            // Feral ears pinned flat backward
-            RotateBoneWorld(earLBone, rAxis, 42f * w);
-            RotateBoneWorld(earRBone, rAxis, 42f * w);
+            // Ears pinned backward during attack
+            RotateBoneWorld(earLBone, rAxis, 38f * w);
+            RotateBoneWorld(earRBone, rAxis, 38f * w);
 
             // Front paws splayed outward (±30°) bracing down over victim's sides without intersecting torso!
             RotateBoneWorld(frontRumpL, fAxis,  30f * w);
-            RotateBoneWorld(frontRumpL, rAxis, (-18f + biteSnap * 12f) * w);
+            RotateBoneWorld(frontRumpL, rAxis, (-18f + biteSnap * 10f) * w);
             RotateBoneWorld(frontRumpR, fAxis, -30f * w);
-            RotateBoneWorld(frontRumpR, rAxis, (-18f - biteSnap * 12f) * w);
+            RotateBoneWorld(frontRumpR, rAxis, (-18f - biteSnap * 10f) * w);
 
             // Hind legs braced firmly wide behind
             RotateBoneWorld(backHipL, fAxis,  22f * w);
