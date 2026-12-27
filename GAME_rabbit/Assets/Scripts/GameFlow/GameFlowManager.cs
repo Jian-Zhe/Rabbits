@@ -85,6 +85,23 @@ namespace MiniProject.GameFlow
         private static bool s_skipMenuOnNextLoad = false;
         private static bool s_skipIntroOnNextLoad = false;
         private static bool s_transitioningFromLevel1 = false;
+        private static bool s_pendingOldKingStoryAfterCutscene = false;
+        private static bool s_hasSavedTransformBeforeOldKingCutscene = false;
+        private static Vector3 s_savedPosBeforeOldKingCutscene = Vector3.zero;
+        private static Quaternion s_savedRotBeforeOldKingCutscene = Quaternion.identity;
+        private static float s_savedYawBeforeOldKingCutscene = 0f;
+        private static float s_savedPitchBeforeOldKingCutscene = 0f;
+        private static bool s_launchingOldKingCutscene = false;
+
+        /// <summary>
+        /// Called by EndingCutsceneDirector right before returning to InfiniteStairsScene
+        /// so the player seamlessly fades back in and reads the Old King truth story text.
+        /// </summary>
+        public static void MarkOldKingStoryPendingAfterCutscene()
+        {
+            s_pendingOldKingStoryAfterCutscene = true;
+            s_launchingOldKingCutscene = false;
+        }
         private static GameSaveData s_pendingLoadData = null;
 
         // 執行期狀態
@@ -530,7 +547,65 @@ namespace MiniProject.GameFlow
 
         private void HandleFootprintGazeTruthTriggered()
         {
-            // 凝視發光足跡完成 → 呈現老國王現身揭露虛擬世界真相的劇情；關閉後空洞才悄悄散發微弱小粒子
+            // 看到紅蘿蔔並自言自語「……為什麼你在這裡？」3 秒後 → 先播放老國王動畫（Ending_OldKing_Cutscene），
+            // 動畫結束後自動切回無限階梯並接上老國王真相劇情文字！
+            if (s_launchingOldKingCutscene) return;
+            s_launchingOldKingCutscene = true;
+
+            if (playerController != null)
+            {
+                s_hasSavedTransformBeforeOldKingCutscene = true;
+                s_savedPosBeforeOldKingCutscene = playerController.transform.position;
+                s_savedRotBeforeOldKingCutscene = playerController.transform.rotation;
+                s_savedYawBeforeOldKingCutscene = playerController.transform.eulerAngles.y;
+                s_savedPitchBeforeOldKingCutscene = 0f;
+                if (playerController.CameraTransform != null)
+                {
+                    float pitch = playerController.CameraTransform.localEulerAngles.x;
+                    if (pitch > 180f) pitch -= 360f;
+                    s_savedPitchBeforeOldKingCutscene = pitch;
+                }
+            }
+
+            StartCoroutine(FadeAndLaunchOldKingCutsceneCoroutine());
+        }
+
+        private IEnumerator FadeAndLaunchOldKingCutsceneCoroutine()
+        {
+            SetGameplayControlActive(false, showCursor: false);
+            if (hudPanel != null) hudPanel.SetActive(false);
+
+            // Keep InfiniteStairsScene's active BGM / inspiration track playing seamlessly into Ending_OldKing_Cutscene and back!
+            var bgm = FindAnyObjectByType<MiniProject.Audio.LevelBgmPlayer>();
+            if (bgm != null)
+            {
+                bgm.PersistAcrossCutscene("Ending_OldKing_Cutscene", SceneManager.GetActiveScene().name);
+            }
+
+            // Fade smoothly to black before entering Ending_OldKing_Cutscene
+            CanvasGroup fadeCg = null;
+            GameObject fadeGo = GameObject.Find("Screen_Fade_Overlay");
+            if (fadeGo != null) fadeCg = fadeGo.GetComponent<CanvasGroup>();
+            if (fadeCg == null && clearScreenGroup != null) fadeCg = clearScreenGroup;
+
+            if (fadeCg != null)
+            {
+                fadeCg.gameObject.SetActive(true);
+                yield return FadeCanvasGroupRoutine(fadeCg, fadeCg.alpha, 1f, 0.75f);
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.35f);
+            }
+
+            MiniProject.Cutscene.EndingCutsceneDirector.SetReturnToInfiniteStairsForStory(
+                true,
+                SceneManager.GetActiveScene().name);
+            SceneManager.LoadScene("Ending_OldKing_Cutscene");
+        }
+
+        private void ShowOldKingTruthStoryAfterCutscene()
+        {
             OpenStorySequence(
                 StoryContentData.OldKingTruthPages,
                 canSkip: true,
@@ -704,7 +779,16 @@ namespace MiniProject.GameFlow
             if (footprintPuzzle != null) footprintPuzzle.ResetFootprints();
             if (voidFinale != null) voidFinale.ResetVoidState();
 
-            if (playerController != null && level2SpawnAnchor != null)
+            bool returningFromOldKing = s_pendingOldKingStoryAfterCutscene;
+            s_pendingOldKingStoryAfterCutscene = false;
+
+            if (returningFromOldKing && playerController != null && s_hasSavedTransformBeforeOldKingCutscene)
+            {
+                s_hasSavedTransformBeforeOldKingCutscene = false;
+                playerController.Teleport(s_savedPosBeforeOldKingCutscene, s_savedRotBeforeOldKingCutscene);
+                playerController.SetLookAngles(s_savedYawBeforeOldKingCutscene, s_savedPitchBeforeOldKingCutscene);
+            }
+            else if (playerController != null && level2SpawnAnchor != null)
             {
                 playerController.Teleport(level2SpawnAnchor.position, level2SpawnAnchor.rotation);
                 playerController.SetLookAngles(level2SpawnAnchor.eulerAngles.y, 0f);
@@ -716,7 +800,11 @@ namespace MiniProject.GameFlow
             bool cameFromLevel1 = s_transitioningFromLevel1;
             s_transitioningFromLevel1 = false;
 
-            if (cameFromLevel1)
+            if (returningFromOldKing)
+            {
+                StartCoroutine(FadeInAndShowOldKingStoryCoroutine());
+            }
+            else if (cameFromLevel1)
             {
                 StartCoroutine(FadeInFromLevel1BlackoutCoroutine());
             }
@@ -725,6 +813,22 @@ namespace MiniProject.GameFlow
                 ClearPersistentScreenFade();
                 SetGameplayControlActive(true);
             }
+        }
+
+        private IEnumerator FadeInAndShowOldKingStoryCoroutine()
+        {
+            SetGameplayControlActive(false, showCursor: false);
+            if (hudPanel != null) hudPanel.SetActive(false);
+
+            GameObject fadeGo = GameObject.Find("Screen_Fade_Overlay");
+            CanvasGroup cg = fadeGo != null ? fadeGo.GetComponent<CanvasGroup>() : null;
+            if (cg != null && cg.alpha > 0.01f)
+            {
+                yield return new WaitForSeconds(0.12f);
+                yield return FadeCanvasGroupRoutine(cg, cg.alpha, 0f, 0.70f);
+            }
+
+            ShowOldKingTruthStoryAfterCutscene();
         }
 
         private IEnumerator FadeInFromLevel1BlackoutCoroutine()
