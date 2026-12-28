@@ -55,14 +55,22 @@ namespace MiniProject.GameFlow
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureInstance()
         {
+#if DISABLE_GOD_KEYS
+            return;
+#else
             if (instance != null) return;
             GameObject go = new GameObject("Global_Flow_GodKeys");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<GlobalFlowGodKeys>();
+#endif
         }
 
         private void Awake()
         {
+#if DISABLE_GOD_KEYS
+            Destroy(gameObject);
+            return;
+#else
             if (instance != null && instance != this)
             {
                 Destroy(gameObject);
@@ -78,6 +86,7 @@ namespace MiniProject.GameFlow
                 "1:兔子王國老國王旁 | 2:Level1玩家血量1000 | 3:祭壇1(短尾) | 4:第二輪開頭(家人對話) | " +
                 "5:兔子王國(再按到傳送門) | 6:Level2-1(再按對齊傳送門) | 7:Level2-2(再按直達通關) | " +
                 "8:祭壇2(修改世界規則) | 9:主畫面(已解鎖國王) | 0:重置進度回主畫面");
+#endif
         }
 
         private void OnDestroy()
@@ -91,6 +100,9 @@ namespace MiniProject.GameFlow
 
         private void Update()
         {
+#if DISABLE_GOD_KEYS
+            return;
+#else
             if (WasDigitPressed(1)) HandleKey1();
             else if (WasDigitPressed(2)) HandleKey2();
             else if (WasDigitPressed(3)) HandleKey3();
@@ -101,6 +113,7 @@ namespace MiniProject.GameFlow
             else if (WasDigitPressed(8)) HandleKey8();
             else if (WasDigitPressed(9)) HandleKey9();
             else if (WasDigitPressed(0)) HandleKey0();
+#endif
         }
 
         private void HandleKey1()

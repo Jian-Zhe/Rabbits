@@ -67,6 +67,7 @@ InitTestScene*.unity*
 *.app
 /GAME_rabbit.zip
 /GAME_rabbit_Build/
+/GAME_rabbit_Build_NoGodKeys/
 /Release_Package/Installer/output/
 
 # OS clutter

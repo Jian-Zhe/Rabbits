@@ -1300,6 +1300,9 @@ namespace MiniProject.GameFlow
         /// </summary>
         private void HandleGodKeys()
         {
+#if DISABLE_GOD_KEYS
+            return;
+#else
             if (!enableGodKeys || Time.timeScale <= 0f) return;
             if (currentState != GameState.PlayingLevel1 && currentState != GameState.PlayingLevel2) return;
             if (playerController == null || playerController.InputLocked) return;
@@ -1341,6 +1344,7 @@ namespace MiniProject.GameFlow
                 }
                 GodTeleportToWallEscapePlatform();
             }
+#endif
         }
 
         private bool WasWallEscapeKeyPressed()
