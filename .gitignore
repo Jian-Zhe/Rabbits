@@ -65,6 +65,9 @@ InitTestScene*.unity*
 *.unitypackage
 *.unitypackage.meta
 *.app
+/GAME_rabbit.zip
+/GAME_rabbit_Build/
+/Release_Package/Installer/output/
 
 # OS clutter
 Thumbs.db

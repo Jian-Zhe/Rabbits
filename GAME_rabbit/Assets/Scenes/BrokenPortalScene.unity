@@ -14,7 +14,7 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 1
+  m_Fog: 0
   m_FogColor: {r: 0.86, g: 0.9, b: 0.96, a: 1}
   m_FogMode: 3
   m_FogDensity: 0.115
@@ -5646,7 +5646,7 @@ Transform:
   m_GameObject: {fileID: 537002305}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.23301588, z: -0, w: 0.97247297}
-  m_LocalPosition: {x: -5.46, y: 5.54, z: -6.25}
+  m_LocalPosition: {x: -4.67, y: 5.54, z: -4.3}
   m_LocalScale: {x: 2.5, y: 0.4, z: 2.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11081,6 +11081,8 @@ MonoBehaviour:
   revisitedInteractRange: 6.5
   revisitedLoopTravelThreshold: 7.5
   revisitedLoopOrbitDegThreshold: 240
+  revisitedGazeTriggerDelay: 0.55
+  revisitDialoguePauseSeconds: 3
   outlineGlowColor: {r: 1, g: 0.86, b: 0.28, a: 1}
   outlineGlowIntensity: 2.2
   outlinePulseSpeed: 2.6
@@ -11286,6 +11288,7 @@ MonoBehaviour:
   volume: 0.4
   playOnStart: 1
   loopGapSeconds: 0
+  loopGapMaxSeconds: 0
   fadeDuration: 1.2
   enableMusicReverb: 1
   reverbPreset: 27
@@ -13467,6 +13470,8 @@ MonoBehaviour:
   thirdPersonHeightBias: 0.14
   cameraCollisionRadius: 0.16
   cameraTransitionSpeed: 12
+  rotateModelToMoveDirection: 1
+  modelTurnSpeed: 14
   maxAirPitchTilt: 10
   maxTurnBank: 7
   maxStrafeBank: 5.5
